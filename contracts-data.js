@@ -30,12 +30,13 @@
       ['End', 'dateTime', 1], ['Status', 'text', 1], ['SignedUrl', 'text', 0], ['Notes', 'note', 0], ['RenewedBy', 'number', 0], ['CreatedBy', 'text', 0],
       ['Open', 'text', 0], ['Lines', 'note', 0], ['Insurance', 'note', 0], ['Legacy', 'text', 0], ['MinBilling', 'text', 0]] },
     terms: { name: 'CtTerms', cols: [['Key', 'text', 0], ['En', 'note', 0], ['Ar', 'note', 0]] },
+    lists: { name: 'CtLists', cols: [['Kind', 'text', 1]] },
     log: { name: 'CtLog', cols: [['By', 'text', 0], ['Time', 'dateTime', 1], ['RefType', 'text', 0], ['RefId', 'number', 0], ['Details', 'note', 0]] }
   };
   const SETTINGS_DEFAULTS = [
     ['المفوّض (إيميل)', 'oday@moonehtrade.com'], ['التفويض من', ''], ['التفويض إلى', ''],
     ['صلاحية العرض (يوم)', '15'], ['تنبيه انتظار الموافقة (يوم)', '1'], ['تنبيه قرب انتهاء صلاحية العرض (يوم)', '3'],
-    ['تنبيه نهاية العقد (يوم)', '30']
+    ['تنبيه نهاية العقد (يوم)', '30'], ['التأمين: النسبة الافتراضية %', '0.3'], ['التأمين: الحد الأدنى الافتراضي', '100']
   ];
 
   // ===================== أدوات =====================
@@ -60,11 +61,13 @@
   const lineKey = l => normKey((l.activity || '') + '|' + (l.service || '') + '|' + (l.desc || '') + '|' + (l.commodity || '') + '|' + (l.temp || '') + '|' + (l.period || '') + '|' + (l.uom || ''));
 
   // التأمين: rate = النسبة السنوية (0.003 = 0.3%)، min = الحد الأدنى بالشهر، fixed = مبلغ مقطوع بالشهر
+  function insDefaults() { const s = setCache || {}; const r = Number(String(s['التأمين: النسبة الافتراضية %'] || '').replace(/[^\d.]/g, '')), m = Number(String(s['التأمين: الحد الأدنى الافتراضي'] || '').replace(/[^\d.]/g, ''));
+    return { rate: isFinite(r) && r > 0 ? r / 100 : 0.003, min: isFinite(m) && String(s['التأمين: الحد الأدنى الافتراضي'] || '') !== '' ? m : 100, fixed: null }; }
   function normIns(i) {
     if (!i) return null;
     const n = v => (v === '' || v == null || !isFinite(Number(v))) ? null : Number(v);
     const o = { rate: n(i.rate), min: n(i.min), fixed: n(i.fixed) };
-    if (o.rate == null) o.rate = 0.003; if (o.min == null) o.min = 100;
+    const df = insDefaults(); if (o.rate == null) o.rate = df.rate; if (o.min == null) o.min = df.min;
     if (o.rate < 0 || o.rate > 0.2) throw new Error('نسبة التأمين غير منطقية. اكتبها كنسبة مئوية مثل 0.3');
     return o;
   }
@@ -334,7 +337,7 @@
     return {
       ref: ref, version: version, replaceId: replaceId, customer: parsed.header.customer, customerId: cust ? cust.id : 0, customerMatched: !!cust, customerName: cust ? cust.Title : '',
       qdate: dmy(qd), validDays: vd || 15, start: parsed.header.start || '', period: (new Set(lines.map(l => l.period).filter(Boolean)).size === 1 ? lines.map(l => l.period).filter(Boolean)[0] : ''),
-      minBilling: (lines.map(l => l.minBilling).filter(Boolean)[0]) || '', template: parsed.template, lines: lines, insurance: parsed.insurance ? { rate: parsed.insurance.rate != null ? parsed.insurance.rate : 0.003, min: 100, fixed: null, fromFile: true } : null,
+      minBilling: (lines.map(l => l.minBilling).filter(Boolean)[0]) || '', template: parsed.template, lines: lines, insurance: parsed.insurance ? { rate: parsed.insurance.rate != null ? parsed.insurance.rate : insDefaults().rate, min: insDefaults().min, fixed: null, fromFile: true } : null,
       terms: terms, fixes: parsed.fixes || [], warnings: parsed.warnings || [],
       prev: prev ? { id: prev.id, version: prev.Version, status: prev.stLabel, date: dmy(prev.DecidedAt || prev.QDate) } : null, cmp: { changed: cmp.changed, added: cmp.added, removed: cmp.removed },
       openVersion: open.length ? { id: open[0].id, version: open[0].Version, status: open[0].stLabel } : null
@@ -561,11 +564,25 @@
     await log('إرفاق ملف للعميل', 'customer', id, up.name); return up;
   }
 
-  async function suggestions() {
-    const sv = new Set(['Storage', 'Storage / Pallet', 'Storage / Room', 'Handling - In', 'Handling - Out', 'Overtime Work (Regular)', 'Overtime Work (Holidays)', 'Order Processing', 'Urgent Orders', 'Urgent Shipment', 'Segregation (If Required)']);
-    const um = new Set(['Pallet', 'Pallet / Day', 'Pallet / Month', 'Room / Month', 'Carton', 'Piece', 'Hour', 'Order', 'Shipment', '40 ft Container', '20 ft Container', 'CBM']);
-    try { (await items('quotes')).forEach(x => { try { (JSON.parse(x.Data || '{}').lines || []).forEach(l => { if (l.service) sv.add(l.service); if (l.uom) um.add(l.uom); }); } catch (e) {} }); } catch (e) {}
-    return { services: [...sv].sort(), uoms: [...um].sort() };
+  const LIST_KINDS = { services: 'الخدمات', categories: 'الأصناف', temps: 'درجات الحرارة', locations: 'مواقع التخزين', uoms: 'الوحدات', mbunits: 'وحدات الحد الأدنى للفوترة', periods: 'مدد العقود' };
+  async function suggestions() { // كل الخيارات من الإعدادات، ما في قيم ثابتة
+    await settings();
+    const out = {}; Object.keys(LIST_KINDS).forEach(k => out[k] = []);
+    try { (await items('lists')).sort((a, b) => a.id - b.id).forEach(r => { const k = String(r.Kind || ''); const v = String(r.Title || '').trim(); if (out[k] && v && out[k].indexOf(v) < 0) out[k].push(v); }); } catch (e) { out.missing = true; }
+    out.ins = insDefaults(); return out;
+  }
+  async function saveLists(lists) { // lists = { kind: [values] } — بيحفظ الفرق بس
+    need([]);
+    const cur = await items('lists'); let add = 0, del = 0;
+    for (const k of Object.keys(LIST_KINDS)) {
+      if (!lists[k]) continue;
+      const want = []; lists[k].forEach(v => { v = txt(v, 200); if (v && want.indexOf(v) < 0) want.push(v); });
+      const have = cur.filter(r => r.Kind === k);
+      for (const r of have) if (want.indexOf(String(r.Title || '').trim()) < 0) { await remove('lists', r.id); del++; }
+      const hv = have.map(r => String(r.Title || '').trim());
+      for (const v of want) if (hv.indexOf(v) < 0) { await create('lists', { Title: v, Kind: k }); add++; }
+    }
+    await log('تعديل القوائم (+' + add + ' / −' + del + ')', 'settings', 0, ''); return { add: add, del: del };
   }
 
   // ===================== الرئيسية والتنبيهات =====================
@@ -723,6 +740,6 @@
     init, signOut, user: () => user, ROLES, STATUS, CSTATUS, dmy, parseDmy, can: () => ({ write: can.write(), settings: can.settings() }),
     home, listQuotes, prepareUpload, saveQuote, updateDraft, submitQuote, getQuote, decide, markSent, clientReply, pendingApprovals,
     customers, getCustomer, saveCustomer, attachCustomer, listContracts, createContract, getContract, updateContract, attachContract,
-    suggestions, getAdmin, saveSettings, saveUser, deleteUser, saveTerm, deleteTerm, recentLog, setupLists, delegation
+    suggestions, saveLists, LIST_KINDS, getAdmin, saveSettings, saveUser, deleteUser, saveTerm, deleteTerm, recentLog, setupLists, delegation
   };
 })();
