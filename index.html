@@ -1,6 +1,589 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>مونة · العقود</title>
-<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#061a2c;color:#fff;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;text-align:center}
-h1{font-size:28px;margin:0 0 8px}h1 b{color:#00c7ed}p{color:#9fb3c8;margin:0}</style></head>
-<body><div><h1>مونة <b>·</b> العقود</h1><p>النظام قيد التجهيز</p></div></body></html>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#061a2c;--navy2:#0b2f4f;--ink:#0b1d33;--mut:#5b6b7a;--line:#d5dce3;--soft:#f5f8fb;--blue:#0072ed;--blue2:#0054b1;--cyan:#00c7ed;--sky:#e7f6fb;--green:#0a7d45;--gbg:#e3f6ec;--amber:#7a4d00;--abg:#fdf0d5;--red:#b42318;--rbg:#fde8e8}
+*{box-sizing:border-box}
+body{margin:0;font-family:'IBM Plex Sans Arabic','DejaVu Sans',Tahoma,sans-serif;background:#eef2f6;color:var(--ink);font-size:14px}
+.en,.ltr{direction:ltr;unicode-bidi:isolate;font-family:Inter,'IBM Plex Sans Arabic','DejaVu Sans',sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--blue)}
+.top{background:var(--navy);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 22px;position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.lg{font-weight:700;font-size:17px;white-space:nowrap}.lg b{color:var(--cyan)}
+.nav{display:flex;gap:4px;flex-wrap:wrap}.nav a{padding:7px 13px;border-radius:8px;color:#9fb3c8;text-decoration:none;position:relative}.nav a.on{background:var(--navy2);color:#fff}
+.nav a .cnt{background:#e5484d;color:#fff;border-radius:10px;font-size:11px;padding:0 6px;margin-right:5px}
+.sp{flex:1}.pill{background:var(--navy2);padding:6px 12px;border-radius:20px;font-size:12px;color:#dbe7f2;text-decoration:none;border:0;cursor:pointer}
+main{padding:20px 22px 60px;max-width:1400px;margin:0 auto}
+h1{font-size:21px;margin:0 0 4px}.sub{color:var(--mut);margin-bottom:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.card h3{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{padding:9px 16px;border-radius:9px;font-weight:700;border:1px solid var(--line);background:#fff;cursor:pointer;white-space:nowrap}
+.btn.p{background:var(--blue);color:#fff;border-color:var(--blue)}.btn.g{background:var(--green);color:#fff;border-color:var(--green)}.btn.r{color:var(--red)}.btn.rr{background:var(--red);color:#fff;border-color:var(--red)}
+.btn:disabled{opacity:.5;cursor:default}.btn.sm{padding:5px 10px;font-size:12.5px}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.b-blue{background:var(--sky);color:var(--blue2)}.b-green{background:var(--gbg);color:var(--green)}.b-amber{background:var(--abg);color:var(--amber)}.b-red{background:var(--rbg);color:var(--red)}.b-gray{background:#eef1f4;color:#55606b}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;border-top:4px solid var(--cyan);cursor:pointer}.kpi b{font-size:30px;display:block}.kpi span{color:var(--mut)}
+.alerts li{list-style:none;padding:10px 12px;border-radius:9px;margin-bottom:8px;cursor:pointer;display:flex;gap:8px}.alerts{padding:0;margin:0}
+.alerts .amber{background:#fff8e8;color:var(--amber)}.alerts .red{background:#fff1f1;color:var(--red)}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+.t th{background:var(--soft);color:#33475b;font-weight:700;text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.t td.ltr{white-space:nowrap}.t td{padding:8px 10px;border-bottom:1px solid #eef2f6;vertical-align:top}.t tr.click{cursor:pointer}.t tr.click:hover td{background:#f8fbff}
+table.lines{width:100%;border-collapse:collapse;font-size:13px;direction:ltr}
+.lines th{background:var(--soft);color:#33475b;text-align:left;padding:8px;border-bottom:1px solid var(--line);font-family:Inter,sans-serif;white-space:nowrap}
+.lines td{padding:5px 6px;border-bottom:1px solid #eef2f6;vertical-align:top;font-family:Inter,'IBM Plex Sans Arabic',sans-serif}
+.lines tr.gp td{background:var(--sky);color:var(--blue2);font-weight:700;font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;padding:6px 8px}
+.lines input,.lines textarea{width:100%;border:1px solid transparent;border-radius:6px;padding:5px 6px;background:transparent;font-family:Inter,'IBM Plex Sans Arabic',sans-serif;font-size:13px}
+.lines textarea{resize:vertical;min-height:30px}
+.lines input:hover,.lines textarea:hover{border-color:var(--line)}.lines input:focus,.lines textarea:focus{border-color:var(--blue);background:#fff;outline:0}
+.lines input.num{text-align:right;font-weight:700;width:90px}
+.lines tr.chg td{background:#fff6e0}.lines tr.new td{background:#eefaf2}
+.old{color:var(--red);text-decoration:line-through;font-size:11.5px;margin-left:6px}
+.newtag{color:var(--green);font-size:11px;font-weight:700}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.f label{display:block;font-size:12px;color:var(--mut);margin-bottom:5px}
+.f input,.f select,.f textarea,.inp{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+.f input.need,.f select.need{border:2px solid #f0a000;background:#fffaf0}
+.f small{display:block;color:var(--green);font-size:11.5px;margin-top:4px}.f small.w{color:#b26a00}
+.f .ro{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--soft);min-height:38px}
+.two{display:grid;grid-template-columns:330px 1fr;gap:18px}
+.drop{border:2px dashed var(--blue);background:#f2f8ff;border-radius:12px;padding:26px;text-align:center;color:var(--blue2);cursor:pointer}
+.drop.over{background:#e2efff}.drop .ic{font-size:30px}
+.fix{padding:0;margin:0}.fix li{list-style:none;padding:7px 0;border-bottom:1px solid #eef2f6;display:flex;gap:8px}.fix li:last-child{border:0}
+.fix .k{color:var(--green);font-weight:700}.fix .wn{color:#b26a00;font-weight:700}
+.steps{display:flex;margin-bottom:16px}.st{flex:1;padding:9px 12px;background:#fff;border:1px solid var(--line);font-size:12.5px;color:var(--mut)}
+.st:first-child{border-radius:0 10px 10px 0}.st:last-child{border-radius:10px 0 0 10px}.st.done{background:var(--gbg);color:var(--green);font-weight:700}.st.on{background:var(--blue);color:#fff;font-weight:700}
+.cmp{background:#fff6e0;border:1px solid #f3d38b;border-radius:10px;padding:10px 12px;margin-bottom:14px;color:var(--amber)}
+.info{background:var(--sky);border:1px solid #b9e3f2;border-radius:10px;padding:10px 12px;margin-bottom:14px;color:var(--blue2)}
+.terms .tm{display:grid;grid-template-columns:28px 1fr 1fr 30px;gap:8px;align-items:start;padding:8px 0;border-bottom:1px solid #eef2f6}
+.terms textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:6px 8px;min-height:54px;font-size:12.5px;resize:vertical}
+.terms textarea.need{border:2px solid #f0a000;background:#fffaf0}
+.ins{display:flex;gap:14px;align-items:center;background:var(--soft);border-radius:10px;padding:11px;margin-top:12px;flex-wrap:wrap}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 20px;border-radius:10px;z-index:99;display:none;max-width:90vw}
+.toast.err{background:var(--red)}
+.modal{position:fixed;inset:0;background:rgba(6,26,44,.55);z-index:50;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px}
+.modal .box{background:#fff;border-radius:14px;padding:20px;width:min(560px,100%)}
+.modal h3{margin:0 0 12px}
+.loading{padding:40px;text-align:center;color:var(--mut)}
+.empty{padding:26px;text-align:center;color:var(--mut)}
+.tl{padding:0;margin:0}.tl li{list-style:none;padding:6px 0 6px 0;border-bottom:1px dashed #e3e8ee;font-size:12.5px}.tl li b{color:var(--ink)}.tl li span{color:var(--mut)}
+.files a{display:block;padding:6px 0}
+.qcard{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:#fff}
+.qcard .hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}.tabs button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 13px;cursor:pointer}.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* ======== وثيقة عرض السعر ======== */
+#docwrap{position:fixed;inset:0;background:#e9edf1;z-index:60;overflow:auto;display:none}
+#docbar{position:sticky;top:0;background:var(--navy);color:#fff;padding:10px 18px;display:flex;gap:10px;align-items:center;z-index:2}
+.qdoc{width:794px;margin:18px auto;background:#fff;font-family:Inter,'IBM Plex Sans Arabic','DejaVu Sans',sans-serif;color:#0b1d33;font-size:10.5px;line-height:1.45;direction:ltr;box-shadow:0 2px 14px rgba(0,0,0,.12)}
+.qdoc .ar{font-family:'IBM Plex Sans Arabic','DejaVu Sans',sans-serif;direction:rtl}
+.qdoc table.pt{width:100%;border-collapse:collapse}.qdoc table.pt>thead>tr>td,.qdoc table.pt>tfoot>tr>td,.qdoc table.pt>tbody>tr>td{padding:0}
+.qdoc .dtop{background:#061a2c;color:#fff;padding:24px 36px 18px;display:flex;justify-content:space-between;align-items:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.qdoc .dtop img{height:44px}.qdoc .tt{text-align:right}.qdoc .tt b{display:block;font-size:20px;font-weight:600;letter-spacing:3px}.qdoc .tt span{font-size:15px;color:#9fdff0}
+.qdoc .cy{height:4px;background:#00c7ed;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.qdoc .bd{padding:16px 36px 12px}
+.qdoc .eb{font-size:9px;letter-spacing:2.2px;color:#0072ed;font-weight:600;margin:0 0 9px;display:flex;justify-content:space-between}
+.qdoc .tag{background:#fdf0d5;color:#7a4d00;border-radius:3px;padding:1px 7px;letter-spacing:1px}
+.qdoc .gr{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #d5dce3;border-radius:5px;margin-bottom:16px}
+.qdoc .gr div{padding:7px 11px;border-left:1px solid #d5dce3;border-bottom:1px solid #d5dce3}
+.qdoc .gr div:nth-child(3n+1){border-left:0}.qdoc .gr div:nth-last-child(-n+3){border-bottom:0}
+.qdoc .gr i,.qdoc .sm i{display:flex;justify-content:space-between;font-style:normal;font-size:8.5px;color:#5b6b7a}.qdoc .gr b{font-weight:600;font-size:11.5px}
+.qdoc table.it{width:100%;border-collapse:collapse;margin-bottom:14px}
+.qdoc .it th{background:#061a2c;color:#fff;font-weight:600;font-size:9px;padding:7px;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.qdoc .it th span{display:block;color:#9fdff0;font-weight:400}
+.qdoc .it td{padding:6px 7px;border-bottom:1px solid #e3e8ee;font-size:10px;background:#fff}
+.qdoc .it td.n{color:#00a3c4;font-weight:700;width:26px}.qdoc .it td.r{text-align:right;font-weight:600;white-space:nowrap}
+.qdoc .it tr.gp td{background:#e7f6fb;color:#0054b1;font-weight:700;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;padding:5px 7px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.qdoc .it td.ds{color:#33475b;font-size:9.5px}.qdoc .it tr{break-inside:avoid}
+.qdoc .sm{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px;break-inside:avoid}
+.qdoc .sm div{border-top:3px solid #00c7ed;background:#f5f8fb;padding:8px 11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.qdoc .sm b{font-weight:600;font-size:12.5px}.qdoc .sm small{display:block;color:#5b6b7a;font-size:8.5px}
+.qdoc .tx{font-size:9.5px;color:#7a4d00;background:#fdf6e6;border-radius:4px;padding:6px 11px;display:flex;justify-content:space-between;margin-bottom:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.qdoc .tc{display:grid;grid-template-columns:1fr 1fr;gap:20px;break-inside:avoid;margin-bottom:14px;font-size:8.8px;color:#33475b;line-height:1.5}
+.qdoc .tc p{margin:0 0 4px;break-inside:avoid}.qdoc .tc b{color:#0072ed;margin:0 5px}
+.qdoc .sg{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:6px;break-inside:avoid}
+.qdoc .sg div{border-top:1px solid #0b1d33;padding-top:6px;font-size:9px;color:#5b6b7a;min-height:52px}
+.qdoc .ok{display:inline-block;margin-top:4px;background:#e5f4e4;color:#1d6b2f;border-radius:3px;padding:2px 8px;font-size:9px;font-weight:600;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.qdoc .pend{display:inline-block;margin-top:4px;background:#fdf0d5;color:#7a4d00;border-radius:3px;padding:2px 8px;font-size:9px;font-weight:600}
+.qdoc .ft{background:#061a2c;color:#c9d6e2;font-size:8.6px;padding:10px 36px;line-height:1.7;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.qdoc .ft .l1,.qdoc .ft .l2{display:flex;justify-content:space-between}.qdoc .ft b{color:#00c7ed;font-weight:600}
+.qdoc .ftsp,.qdoc .prt{display:none}#docbar .btn:not(.p){color:var(--ink)}
+.qdoc .wm{position:relative}.qdoc .wm:after{content:'DRAFT · مسودة';position:absolute;top:260px;left:0;right:0;text-align:center;font-size:72px;font-weight:700;color:rgba(180,35,24,.08);transform:rotate(-18deg);pointer-events:none}
+@page{size:A4;margin:0 0 7mm 0;@bottom-center{content:"Page " counter(page) " / " counter(pages);font-size:8px;color:#5b6b7a;font-family:Inter,sans-serif}}
+@media print{
+  body{background:#fff}body>*:not(#docwrap){display:none !important}
+  #docwrap{position:static;display:block !important;overflow:visible;background:#fff}#docbar{display:none}
+  .qdoc{margin:0;box-shadow:none;width:100%}.qdoc .scr{display:none}.qdoc .ftsp{display:block;height:58px}.qdoc .prt{display:block;position:fixed;left:0;right:0;bottom:0}
+}
+@media (max-width:900px){.two{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.grid4,.grid3{grid-template-columns:1fr 1fr}main{padding:14px 10px 60px}.terms .tm{grid-template-columns:24px 1fr}.terms .tm>:nth-child(3){grid-column:2}}
+</style>
+</head>
+<body>
+<div class="top" id="top" style="display:none">
+  <div class="lg">مونة <b>·</b> العقود</div>
+  <nav class="nav" id="nav"></nav>
+  <div class="sp"></div>
+  <a class="pill" href="../">▦ أنظمة مونة</a>
+  <span class="pill" id="me"></span>
+  <button class="pill" id="out">خروج</button>
+</div>
+<main id="app"><div class="loading">جارٍ التحميل…</div></main>
+<div class="modal" id="modal"><div class="box" id="mbox"></div></div>
+<div id="docwrap"><div id="docbar"><b>معاينة عرض السعر</b><span class="sp" style="flex:1"></span><button class="btn p" id="docprint">🖨 طباعة / حفظ PDF</button><button class="btn" id="docclose">إغلاق</button></div><div id="doc"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="filepick" accept="application/pdf" hidden>
+<input type="file" id="anypick" hidden>
+
+<script src="config.js?v=1"></script>
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.39.0/lib/msal-browser.min.js"></script>
+<script src="sap-parse.js?v=1"></script>
+<script src="contracts-data.js?v=1"></script>
+<script>
+(function () {
+'use strict';
+const D = window.CtData;
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = v => (v == null || v === '' || !isFinite(Number(v))) ? '—' : Number(v).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+let ME = null, CAN = {}, LOGO = 'logo.png';
+
+function toast(m, err) { const t = $('#toast'); t.textContent = m; t.className = 'toast' + (err ? ' err' : ''); t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', err ? 6000 : 3000); }
+function modal(html) { $('#mbox').innerHTML = html; $('#modal').style.display = 'flex'; }
+function closeModal() { $('#modal').style.display = 'none'; }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+async function run(fn, btn) { if (btn) btn.disabled = true; try { return await fn(); } catch (e) { toast(e.message || String(e), true); console.error(e); } finally { if (btn) btn.disabled = false; } }
+const stBadge = (st, label) => '<span class="badge ' + ({ draft: 'b-gray', pending: 'b-amber', approved: 'b-blue', rejected: 'b-red', sent: 'b-blue', accepted: 'b-green', declined: 'b-red', superseded: 'b-gray', expired: 'b-red', active: 'b-green', ending: 'b-amber', ended: 'b-red', renewed: 'b-gray' }[st] || 'b-gray') + '">' + esc(label) + '</span>';
+const tempLabel = t => ({ '2-8': '2-8 °C (Chilled)', '15-25': '15-25 °C', Frozen: 'Frozen', Ambient: 'Ambient' }[t] || t || '');
+
+// ======================= التنقل =======================
+const NAV = [['home', 'الرئيسية'], ['quotes', 'عروض الأسعار'], ['approvals', 'الموافقات'], ['contracts', 'العقود'], ['customers', 'العملاء'], ['settings', 'الإعدادات']];
+function drawNav(cur, pend) {
+  $('#nav').innerHTML = NAV.filter(n => n[0] !== 'settings' || CAN.settings).map(n => '<a href="#' + n[0] + '" class="' + (n[0] === cur ? 'on' : '') + '">' + n[1] + (n[0] === 'approvals' && pend ? '<span class="cnt">' + pend + '</span>' : '') + '</a>').join('');
+}
+let PEND = 0;
+async function route() {
+  const h = (location.hash || '#home').slice(1); const [r, id] = h.split('/');
+  const sect = { q: 'quotes', upload: 'quotes', c: 'contracts', cu: 'customers' }[r] || r;
+  drawNav(sect, PEND);
+  app.innerHTML = '<div class="loading">جارٍ التحميل…</div>';
+  window.scrollTo(0, 0);
+  try {
+    if (r === 'home') await vHome();
+    else if (r === 'quotes') await vQuotes();
+    else if (r === 'upload') await vUpload(id);
+    else if (r === 'q') await vQuote(Number(id));
+    else if (r === 'approvals') await vApprovals();
+    else if (r === 'contracts') await vContracts();
+    else if (r === 'c') await vContract(Number(id));
+    else if (r === 'customers') await vCustomers();
+    else if (r === 'cu') await vCustomer(Number(id));
+    else if (r === 'settings') await vSettings();
+    else location.hash = '#home';
+  } catch (e) { app.innerHTML = '<div class="card" style="color:var(--red)">' + esc(e.message) + '</div>'; console.error(e); }
+}
+window.addEventListener('hashchange', route);
+
+// ======================= الرئيسية =======================
+async function vHome() {
+  const h = await D.home(); PEND = h.kpi.pending; drawNav('home', PEND);
+  app.innerHTML = '<h1>أهلاً ' + esc(ME.name) + '</h1><div class="sub">' + esc(D.ROLES[ME.role] || '') + (h.delegation.active ? ' · <span class="badge b-amber">التفويض فعّال لغاية ' + esc(h.delegation.to) + '</span>' : '') + '</div>' +
+    '<div class="kpis"><div class="kpi" data-go="#approvals"><b>' + h.kpi.pending + '</b><span>بانتظار الموافقة</span></div><div class="kpi" data-go="#quotes"><b>' + h.kpi.atClient + '</b><span>بانتظار رد العميل</span></div>' +
+    '<div class="kpi" data-go="#contracts"><b>' + h.kpi.active + '</b><span>عقود سارية</span></div><div class="kpi" data-go="#contracts" style="border-top-color:#f0a000"><b>' + h.kpi.ending + '</b><span>عقود بتخلص قريب</span></div></div>' +
+    '<div class="two" style="grid-template-columns:1fr 1fr"><div class="card"><h3>التنبيهات <span class="badge ' + (h.alerts.length ? 'b-amber' : 'b-green') + '">' + h.alerts.length + '</span></h3>' +
+    (h.alerts.length ? '<ul class="alerts">' + h.alerts.map(a => '<li class="' + a.lvl + '" data-go="#' + (a.type === 'quote' ? 'q' : 'c') + '/' + a.id + '">' + (a.lvl === 'red' ? '⛔' : '⚠') + ' <span>' + esc(a.text) + '</span></li>').join('') + '</ul>' : '<div class="empty">ما في تنبيهات ✓</div>') + '</div>' +
+    '<div class="card"><h3>آخر العروض</h3>' + quoteTable(h.recent) + '</div></div>';
+  bindGo();
+}
+function bindGo() { app.querySelectorAll('[data-go]').forEach(x => x.onclick = () => location.hash = x.dataset.go); }
+function quoteTable(list) {
+  if (!list.length) return '<div class="empty">ما في عروض لسا</div>';
+  return '<table class="t"><thead><tr><th>رقم العرض</th><th>العميل</th><th>التاريخ</th><th>صالح لغاية</th><th>الحالة</th></tr></thead><tbody>' +
+    list.map(x => '<tr class="click" data-go="#q/' + x.id + '"><td class="ltr" style="text-align:right">' + esc(x.Title) + ' · v' + x.Version + '</td><td>' + esc(x.Customer) + '</td><td>' + D.dmy(x.QDate) + '</td><td>' + D.dmy(x.ValidUntil) + '</td><td>' + stBadge(x.st, x.stLabel) + '</td></tr>').join('') + '</tbody></table>';
+}
+
+// ======================= قائمة العروض =======================
+async function vQuotes() {
+  const list = await D.listQuotes();
+  let f = 'all', s = '';
+  const groups = { all: 'الكل', draft: 'مسودات', pending: 'بانتظار الموافقة', client: 'عند العميل', accepted: 'وافق العميل', closed: 'مرفوض/منتهي' };
+  const test = (x) => f === 'all' || (f === 'client' ? ['approved', 'sent'].includes(x.st) : f === 'closed' ? ['rejected', 'declined', 'expired', 'superseded'].includes(x.st) : x.st === f);
+  const draw = () => {
+    const rows = list.filter(x => test(x) && (!s || (x.Title + ' ' + x.Customer).toLowerCase().includes(s.toLowerCase())));
+    $('#qlist').innerHTML = quoteTable(rows); bindGo();
+    app.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.f === f));
+  };
+  app.innerHTML = '<div class="row" style="margin-bottom:12px"><div><h1>عروض الأسعار</h1><div class="sub" style="margin:0">' + list.length + ' عرض</div></div><span class="sp"></span>' +
+    (CAN.write ? '<button class="btn p" data-go="#upload">⬆ رفع عرض سعر</button>' : '') + '</div>' +
+    '<div class="card"><div class="row" style="margin-bottom:10px"><div class="tabs" style="margin:0">' + Object.keys(groups).map(k => '<button data-f="' + k + '">' + groups[k] + '</button>').join('') + '</div><span class="sp"></span><input class="inp" id="qs" placeholder="بحث برقم العرض أو العميل…" style="max-width:280px"></div><div id="qlist"></div></div>';
+  app.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { f = b.dataset.f; draw(); });
+  $('#qs').oninput = e => { s = e.target.value; draw(); };
+  bindGo(); draw();
+}
+
+// ======================= الرفع والمراجعة =======================
+let PDFLIB = null;
+async function pdfjs() {
+  if (PDFLIB) return PDFLIB;
+  PDFLIB = await import(PDFJS + 'pdf.min.mjs');
+  PDFLIB.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs';
+  return PDFLIB;
+}
+let R = null; // حالة المراجعة
+async function vUpload() {
+  if (!CAN.write) throw new Error('رفع العروض للمبيعات بس.');
+  R = null;
+  app.innerHTML = '<div class="steps"><div class="st on">١ · رفع الملف</div><div class="st">٢ · مراجعة وتعبئة</div><div class="st">٣ · معاينة العرض</div><div class="st">٤ · إرسال للموافقة</div></div>' +
+    '<div class="two"><div><h1>رفع عرض سعر</h1><div class="sub">ارفع ملف العرض PDF كما طلع من نظام المبيعات</div>' +
+    '<div class="card"><div class="drop" id="drop"><div class="ic">⬆</div><div style="font-weight:700;margin:6px 0 2px">اسحب الملف هون أو اضغط للاختيار</div><div style="font-size:12px;color:var(--mut)">PDF فقط · ملف واحد</div></div><div id="fileinfo"></div></div></div>' +
+    '<div class="card"><h3>شو بيصير بعد الرفع؟</h3><ul class="fix"><li><span class="k">١</span>النظام بيقرأ رقم العرض والعميل والتاريخ وكل أسطر الأسعار والشروط.</li><li><span class="k">٢</span>بيصحّح الأخطاء المعروفة، وبينقل التأمين لصندوقه، وبيشيل شرط الضريبة والعطل.</li><li><span class="k">٣</span>بتراجع وبتعبّي الناقص، وبتشوف العرض بالتصميم الجديد، وبتبعته للموافقة.</li><li><span class="k">٤</span>إذا نفس رقم العرض موجود، بيصير نسخة جديدة وبتنقارن أسعارها بالنسخة السابقة.</li></ul></div></div>';
+  const drop = $('#drop');
+  drop.onclick = () => $('#filepick').click();
+  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+  drop.ondragleave = () => drop.classList.remove('over');
+  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) readPdf(f); };
+  $('#filepick').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) readPdf(f); };
+}
+async function readPdf(file) {
+  if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) return toast('الملف لازم يكون PDF', true);
+  $('#fileinfo').innerHTML = '<div class="loading">جارٍ قراءة الملف…</div>';
+  await run(async () => {
+    const lib = await pdfjs();
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const parsed = await MoonehSapParse.parseQuote(lib, buf);
+    if (!parsed.header.ref || !parsed.lines.length) throw new Error('ما قدرت أقرأ هاد الملف كعرض سعر. تأكد إنه ملف العرض الأصلي من نظام المبيعات.');
+    const prep = await D.prepareUpload(parsed);
+    R = Object.assign(prep, { file: file, pages: parsed.pages });
+    drawReview();
+  });
+  if (!R) $('#fileinfo').innerHTML = '';
+}
+function fileChip(f, pages) { return '<div style="display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:10px;padding:10px;margin-top:12px;direction:ltr"><span style="background:#e5484d;color:#fff;font-weight:700;font-size:10px;padding:8px 6px;border-radius:6px">PDF</span><div style="flex:1;text-align:left"><div style="font-weight:700;font-size:12.5px;word-break:break-all">' + esc(f.name) + '</div><div style="font-size:11.5px;color:var(--mut)">' + (pages ? pages + ' pages · ' : '') + Math.round(f.size / 1024) + ' KB</div></div><span style="color:var(--green);font-weight:700">✓</span></div>'; }
+
+function linesEditor(lines, editable) {
+  const hasA = lines.some(l => l.commodity || l.temp || l.area);
+  const cols = editable ? 6 + (hasA ? 3 : 0) : 5 + (hasA ? 3 : 0);
+  let html = '<table class="lines"><thead><tr><th style="width:30px">#</th><th>Service</th>' + (hasA ? '<th>Commodity</th><th>Temp</th><th>Area</th>' : '') + '<th>Description</th><th>UOM</th><th style="width:130px">Unit Rate (JOD)</th>' + (editable ? '<th style="width:30px"></th>' : '') + '</tr></thead><tbody>';
+  let grp = null, lastSvc = null;
+  lines.forEach((l, i) => {
+    if (l.activity !== grp) { grp = l.activity; lastSvc = null; html += '<tr class="gp"><td colspan="' + cols + '">' + (editable ? '<input data-i="' + i + '" data-k="activity" value="' + esc(l.activity) + '" style="font-weight:700;color:var(--blue2);text-transform:uppercase;width:60%">' : esc(l.activity || '—')) + '</td></tr>'; }
+    const cls = l.old != null ? 'chg' : (l.isNew ? 'new' : '');
+    const cell = (k, w) => editable ? '<input data-i="' + i + '" data-k="' + k + '" value="' + esc(l[k]) + '"' + (w ? ' style="width:' + w + 'px"' : '') + '>' : esc(k === 'temp' ? tempLabel(l[k]) : l[k]);
+    const svcShow = editable ? cell('service') : (l.service === lastSvc ? '' : esc(l.service));
+    lastSvc = l.service;
+    html += '<tr class="' + cls + '"><td>' + (i + 1) + '</td><td>' + svcShow + '</td>' + (hasA ? '<td>' + cell('commodity') + '</td><td>' + cell('temp', 80) + '</td><td>' + cell('area') + '</td>' : '') +
+      '<td>' + (editable ? '<textarea data-i="' + i + '" data-k="desc" rows="' + Math.max(1, Math.ceil(String(l.desc || '').length / 48)) + '">' + esc(l.desc) + '</textarea>' : esc(l.desc)) + '</td><td>' + cell('uom', 100) + '</td>' +
+      '<td>' + (editable ? '<input class="num" data-i="' + i + '" data-k="rate" value="' + esc(l.rate) + '" inputmode="decimal">' : '<b>' + money(l.rate) + '</b>') +
+      (l.old != null ? '<span class="old">' + money(l.old) + '</span>' : '') + (l.isNew ? ' <span class="newtag">جديد</span>' : '') + '</td>' +
+      (editable ? '<td><button class="btn sm r" data-del="' + i + '" title="حذف السطر">✕</button></td>' : '') + '</tr>';
+  });
+  return html + '</tbody></table>';
+}
+function termsEditor(terms) {
+  return '<div class="terms">' + terms.map((t, i) => '<div class="tm"><b style="color:var(--blue)">' + ('0' + (i + 1)).slice(-2) + '</b><textarea class="en" data-t="' + i + '" data-k="en">' + esc(t.en) + '</textarea><textarea data-t="' + i + '" data-k="ar" class="' + (t.ar ? '' : 'need') + '" placeholder="الترجمة العربية…">' + esc(t.ar) + '</textarea><button class="btn sm r" data-tdel="' + i + '">✕</button></div>').join('') +
+    '</div><button class="btn sm" id="tadd" style="margin-top:8px">+ شرط</button>';
+}
+function drawReview() {
+  const r = R; const unk = r.terms.filter(t => !t.ar).length;
+  const need = []; if (!r.start) need.push('تاريخ بداية العقد فاضي بالملف'); if (!r.period) need.push('مدة العقد فاضية بالملف'); if (!r.minBilling) need.push('الحد الأدنى للفوترة مش مذكور');
+  if (unk) need.push(unk + ' شرط بدون ترجمة عربية (لازم قبل الإرسال)'); if (!r.customerMatched) need.push('عميل جديد، رح ينضاف تلقائياً'); r.warnings.forEach(w => need.push(w));
+  app.innerHTML = '<div class="steps"><div class="st done">١ · رفع الملف ✓</div><div class="st on">٢ · مراجعة وتعبئة</div><div class="st">٣ · معاينة العرض</div><div class="st">٤ · إرسال للموافقة</div></div>' +
+  '<div class="two"><div><h1>رفع عرض سعر</h1><div class="sub">راجع اللي انقرأ وعبّي الناقص</div>' +
+  '<div class="card"><div class="drop" id="drop" style="padding:14px"><div style="font-weight:700">⬆ تبديل الملف</div></div>' + fileChip(r.file, r.pages) + '</div>' +
+  '<div class="card"><h3>نتيجة القراءة</h3><div class="row" style="gap:6px;margin-bottom:10px"><span class="badge b-blue">' + (r.template === 'B' ? 'القالب: مجمّع حسب النشاط' : 'القالب: جدول مرقّم') + '</span><span class="badge b-green">' + r.lines.length + ' سطر سعر</span><span class="badge b-green">' + r.terms.length + ' شروط</span></div>' +
+  (r.fixes.length ? '<ul class="fix">' + r.fixes.map(x => '<li><span class="k">✓</span><span>' + esc(x) + '</span></li>').join('') + '</ul>' : '<div class="sub">ما احتاج تصحيح</div>') + '</div>' +
+  (need.length ? '<div class="card"><h3>بحاجة انتباهك <span class="badge b-amber">' + need.length + '</span></h3><ul class="fix">' + need.map(x => '<li><span class="wn">!</span><span>' + esc(x) + '</span></li>').join('') + '</ul></div>' : '') +
+  '</div><div>' +
+  (r.openVersion ? '<div class="info">في نسخة ' + r.openVersion.version + ' من هاد العرض حالتها «' + esc(r.openVersion.status) + '». النسخة الجديدة رح تحل محلها عند الموافقة.</div>' : '') +
+  (r.prev ? '<div class="cmp"><b>نسخة ' + r.version + '</b> من العرض ' + esc(r.ref) + ' · النسخة السابقة (' + r.prev.version + ') ' + esc(r.prev.status) + ' · <b>' + (r.cmp.changed ? 'تغيّر ' + r.cmp.changed + ' سعر' : 'ما تغيّرت الأسعار') + '</b>' + (r.cmp.added ? ' · ' + r.cmp.added + ' سطر جديد' : '') + (r.cmp.removed.length ? ' · انشال ' + r.cmp.removed.length + ' سطر' : '') + '</div>' : '') +
+  '<div class="card"><h3>بيانات العرض</h3><div class="grid4">' +
+  '<div class="f"><label>رقم العرض</label><div class="ro ltr" style="text-align:right">' + esc(r.ref) + ' · v' + r.version + '</div><small>✓ من الملف</small></div>' +
+  '<div class="f"><label>العميل</label><input id="r_cust" dir="auto" value="' + esc(r.customerMatched ? r.customerName : r.customer) + '"><small class="' + (r.customerMatched ? '' : 'w') + '">' + (r.customerMatched ? '✓ مربوط بعميل موجود' : 'عميل جديد') + '</small></div>' +
+  '<div class="f"><label>تاريخ العرض</label><input id="r_date" value="' + esc(r.qdate) + '" class="ltr" style="text-align:right"><small>✓ من الملف</small></div>' +
+  '<div class="f"><label>صلاحية العرض (يوم)</label><input id="r_valid" value="' + esc(r.validDays) + '" inputmode="numeric"><small id="r_vu"></small></div>' +
+  '<div class="f"><label>تاريخ بداية العقد</label><input id="r_start" type="date" class="' + (r.start ? '' : 'need') + '" value="' + isoDate(r.start) + '"><small class="w">' + (r.start ? '' : 'فاضي بالملف · اختياري') + '</small></div>' +
+  '<div class="f"><label>مدة العقد</label><input id="r_period" list="periods" class="' + (r.period ? '' : 'need') + '" value="' + esc(r.period) + '" placeholder="مثلاً 1 Year"><small class="w">' + (r.period ? '' : 'فاضي بالملف') + '</small></div>' +
+  '<div class="f"><label>الحد الأدنى للفوترة</label><div style="display:flex;gap:6px"><input id="r_minv" class="' + (r.minBilling ? '' : 'need') + '" value="' + esc(minParts(r.minBilling)[0]) + '" placeholder="العدد / المبلغ" style="flex:1"><select id="r_minu" style="width:110px">' + ['JOD', 'Pallets', 'CBM', 'Rooms', 'Cartons', ''].map(u => '<option' + (minParts(r.minBilling)[1] === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></div><small class="w">رقم + وحدة · اختياري</small></div>' +
+  '<div class="f"><label>يُرسل للموافقة إلى</label><div class="ro" id="r_appr">المدير العام</div><small>تلقائي · المفوّض بفترة التفويض</small></div>' +
+  '</div><datalist id="periods"><option>1 Year</option><option>6 Months</option><option>3 Months</option><option>1 Month</option><option>4 Weeks</option></datalist>' +
+  '<div class="ins"><span class="badge b-blue">التأمين</span>' + (r.insurance ? '<span class="ltr">0.3% yearly ÷ 12 · Of the declared value · Min 100 JOD/month</span><span class="sp"></span><label style="font-size:12.5px"><input type="checkbox" id="r_ins" checked> بيطلع بالعرض</label>' : '<span>ما في سطر تأمين بالملف · بينطبع شرط «الأسعار لا تشمل التأمين»</span><span class="sp"></span><label style="font-size:12.5px"><input type="checkbox" id="r_ins"> ضيف التأمين</label>') + '</div></div>' +
+  '<div class="card"><h3>أسطر الأسعار <span style="font-weight:400;color:var(--mut);font-size:12px">— اضغط على أي خلية لتعديلها</span><span class="sp" style="flex:1"></span><button class="btn sm" id="ladd">+ سطر</button></h3><div style="overflow:auto">' + linesEditor(r.lines, true) + '</div>' +
+  (r.cmp.removed.length ? '<div class="sub" style="margin-top:8px;color:var(--red)">أسطر كانت بالنسخة السابقة وانشالت: ' + r.cmp.removed.map(l => esc(l.service + ' · ' + (l.desc || l.uom) + ' (' + money(l.rate) + ')')).join('، ') + '</div>' : '') + '</div>' +
+  '<div class="card"><h3>الشروط والأحكام <span style="font-weight:400;color:var(--mut);font-size:12px">— من الملف، والترجمة العربية جاهزة للبنود المعروفة</span></h3>' + termsEditor(r.terms) + '</div>' +
+  '<div class="row"><button class="btn p" id="r_prev">معاينة العرض النهائي</button><button class="btn g" id="r_send">إرسال للموافقة ←</button><button class="btn" id="r_draft">حفظ كمسودة</button><button class="btn r" id="r_cancel">إلغاء</button></div></div></div>';
+  bindReview();
+}
+function isoDate(dmy) { const d = D.parseDmy(dmy); return d ? d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) : ''; }
+function minParts(s) { const m = String(s || '').match(/^\s*([\d.,]+)\s*(.*)$/); return m ? [m[1], m[2].trim()] : [s || '', 'JOD']; }
+function collectReview() {
+  const r = R;
+  app.querySelectorAll('[data-i]').forEach(el => { const l = r.lines[+el.dataset.i]; if (!l || el.dataset.k === 'activity') return; let v = el.value; if (el.dataset.k === 'rate') v = v.replace(/[^\d.]/g, ''); l[el.dataset.k] = v; });
+  // اسم المجموعة بيتطبّق على كل أسطرها
+  app.querySelectorAll('tr.gp input[data-k="activity"]').forEach(el => { const i = +el.dataset.i, old = r._grp[i]; r.lines.forEach((l, j) => { if (r._grpOf[j] === old) l.activity = el.value; }); });
+  app.querySelectorAll('[data-t]').forEach(el => { r.terms[+el.dataset.t][el.dataset.k] = el.value; });
+  r.customerName = $('#r_cust').value; r.qdate = $('#r_date').value; r.validDays = $('#r_valid').value;
+  const sd = $('#r_start').value; r.start = sd ? sd.split('-').reverse().join('/') : '';
+  r.period = $('#r_period').value; const mv = $('#r_minv').value.trim(); r.minBilling = mv ? (mv + ' ' + $('#r_minu').value).trim() : '';
+  r.insurance = $('#r_ins').checked ? (r.insurance || { rate: 0.003, uom: 'Monthly Declared Value' }) : null;
+  syncInsTerm(r);
+  return r;
+}
+function syncInsTerm(r) {
+  const re = /do not include insurance/i; const has = r.terms.some(t => re.test(t.en));
+  if (r.insurance && has) r.terms = r.terms.filter(t => !re.test(t.en));
+  if (!r.insurance && !has) r.terms.push({ raw: 'The prices listed above do not include insurance.', en: 'The prices listed above do not include insurance.', ar: 'الأسعار المذكورة أعلاه لا تشمل التأمين.', known: true });
+}
+function bindReview() {
+  const r = R;
+  r._grp = {}; r._grpOf = {}; let g = null, gi = -1; r.lines.forEach((l, i) => { if (l.activity !== g) { g = l.activity; gi = i; r._grp[i] = l.activity; } r._grpOf[i] = r._grp[gi]; });
+  const vu = () => { const d = D.parseDmy($('#r_date').value); const n = Number($('#r_valid').value) || 0; $('#r_vu').textContent = d ? '✓ لغاية ' + D.dmy(d.getTime() + n * 864e5) : 'التاريخ غير صحيح'; };
+  $('#r_date').oninput = vu; $('#r_valid').oninput = vu; vu();
+  D.delegation().then(d => { if (d.active) $('#r_appr').textContent = 'المدير العام أو المفوّض'; });
+  $('#drop').onclick = () => $('#filepick').click();
+  $('#filepick').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) { vUpload().then(() => readPdf(f)); } };
+  app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { collectReview(); r.lines.splice(+b.dataset.del, 1); drawReview(); });
+  app.querySelectorAll('[data-tdel]').forEach(b => b.onclick = () => { collectReview(); r.terms.splice(+b.dataset.tdel, 1); drawReview(); });
+  $('#tadd').onclick = () => { collectReview(); r.terms.push({ raw: '', en: '', ar: '', known: false }); drawReview(); };
+  $('#ladd').onclick = () => { collectReview(); const last = r.lines[r.lines.length - 1] || {}; r.lines.push({ activity: last.activity || 'Additional', service: '', desc: '', uom: '', rate: '', commodity: '', temp: '', area: '', isNew: !!r.prev }); drawReview(); };
+  $('#r_ins').onchange = () => { collectReview(); drawReview(); };
+  $('#r_cancel').onclick = () => { R = null; location.hash = '#quotes'; };
+  $('#r_prev').onclick = () => { collectReview(); showDoc(draftAsQuote(r), true); };
+  const save = submit => async ev => {
+    collectReview();
+    await run(async () => {
+      const id = await D.saveQuote({ ref: r.ref, version: r.version, customerId: r.customerMatched && r.customerName === r.customerNameOrig ? r.customerId : 0, customerName: r.customerName, qdate: r.qdate, validDays: r.validDays, start: r.start, period: r.period, minBilling: r.minBilling, template: r.template, lines: r.lines, insurance: r.insurance, terms: r.terms, fixes: r.fixes, fileUrl: r.fileUrl }, r.file instanceof File ? r.file : null, submit);
+      toast(submit ? 'انبعت العرض للموافقة ✓' : 'انحفظ كمسودة ✓'); R = null; location.hash = '#q/' + id;
+    }, ev.target);
+  };
+  if (r.customerNameOrig == null) r.customerNameOrig = r.customerMatched ? r.customerName : null;
+  $('#r_send').onclick = save(true); $('#r_draft').onclick = save(false);
+}
+function draftAsQuote(r) {
+  const d = D.parseDmy(r.qdate) || new Date();
+  return { Title: r.ref, Version: r.version, Customer: r.customerName, QDate: d.toISOString(), ValidUntil: new Date(d.getTime() + (Number(r.validDays) || 15) * 864e5).toISOString(), StartDate: D.parseDmy(r.start) ? D.parseDmy(r.start).toISOString() : '', Period: r.period, MinBilling: r.minBilling, Status: 'draft', data: { lines: r.lines, insurance: r.insurance, terms: r.terms, template: r.template } };
+}
+
+// ======================= وثيقة العرض (طباعة) =======================
+function docHtml(x, draft) {
+  const d = x.data || {}; const lines = d.lines || [];
+  const approved = ['approved', 'sent', 'accepted'].includes(x.Status);
+  const act = Array.from(new Set(lines.map(l => l.activity).filter(Boolean)));
+  let rows = '', grp = null, last = null;
+  lines.forEach((l, i) => {
+    if (act.length > 1 && l.activity !== grp) { grp = l.activity; last = null; rows += '<tr class="gp"><td colspan="5">' + esc(l.activity) + '</td></tr>'; }
+    const desc = [l.commodity, tempLabel(l.temp), l.area, l.desc].filter(Boolean).join(' · ');
+    rows += '<tr><td class="n">' + ('0' + (i + 1)).slice(-2) + '</td><td>' + (l.service === last ? '' : esc(l.service)) + '</td><td class="ds">' + esc(desc) + '</td><td>' + esc(l.uom) + '</td><td class="r">' + money(l.rate) + '</td></tr>';
+    last = l.service;
+  });
+  const activity = act.length === 1 ? act[0] : 'Warehousing / 3PL';
+  const terms = d.terms || [];
+  const stamp = approved ? '<span class="ok">✓ ' + (x.DecidedAs === 'delegate' ? 'On behalf of the General Manager · ' + esc(x.DecidedByName || '') : 'General Manager') + ' · ' + D.dmy(x.DecidedAt) + '</span>' : '<span class="pend">بانتظار الموافقة · Pending approval</span>';
+  const FT = '<div class="l1"><span><b>Contact Us</b> sales@moonehtrade.com</span><span><b>Tel</b> +962 6 412 1414</span><span><b>Site</b> www.moonehtrade.com</span></div><div class="l2"><span><b>Address</b> Amman, Khraibat Al-Souq, St. Abdul Malik Bin Marwan · <span class="ar">عمّان، خريبة السوق، شارع عبد الملك بن مروان</span></span><span>Tax No. 16641337 · IMS-C08-P04-F04</span></div>';
+  return '<div class="qdoc' + (approved ? '' : ' wm') + '"><table class="pt"><thead><tr><td><div class="dtop"><img src="' + LOGO + '" alt="Mooneh"><div class="tt"><b>SALES QUOTATION</b><span class="ar">عرض سعر</span></div></div><div class="cy"></div></td></tr></thead>' +
+  '<tfoot><tr><td><div class="ft scr">' + FT + '</div><div class="ftsp"></div></td></tr></tfoot><tbody><tr><td><div class="bd">' +
+  '<div class="eb"><span>WAREHOUSING &amp; LOGISTICS · JORDAN · 3PL SERVICES</span>' + (approved ? '' : '<span class="tag">DRAFT · مسودة</span>') + '</div>' +
+  '<div class="gr"><div><i><span>Quotation No.</span><span class="ar">رقم العرض</span></i><b>' + esc(x.Title) + (Number(x.Version) > 1 ? ' · v' + x.Version : '') + '</b></div><div><i><span>Date</span><span class="ar">التاريخ</span></i><b>' + D.dmy(x.QDate) + '</b></div><div><i><span>Valid Until</span><span class="ar">صالح لغاية</span></i><b>' + D.dmy(x.ValidUntil) + '</b></div>' +
+  '<div><i><span>Customer</span><span class="ar">العميل</span></i><b' + (/[؀-ۿ]/.test(x.Customer) ? ' class="ar"' : '') + '>' + esc(x.Customer) + '</b></div><div><i><span>Activity</span><span class="ar">النشاط</span></i><b>' + esc(activity) + '</b></div><div><i><span>Contract Start</span><span class="ar">بداية العقد</span></i><b>' + (x.StartDate ? D.dmy(x.StartDate) : '—') + '</b></div></div>' +
+  '<table class="it"><thead><tr><th></th><th>Service<span class="ar">الخدمة</span></th><th>Description<span class="ar">الوصف</span></th><th>UOM<span class="ar">الوحدة</span></th><th style="text-align:right">Unit Rate (JOD)<span class="ar">السعر</span></th></tr></thead><tbody>' + rows + '</tbody></table>' +
+  '<div class="sm"><div><i><span>Minimum Billing</span><span class="ar">الحد الأدنى للفاتورة</span></i><b>' + esc(x.MinBilling || '—') + '</b></div>' +
+  (d.insurance ? '<div><i><span>Monthly Declared Value</span><span class="ar">التأمين</span></i><b>0.3% yearly ÷ 12</b><small>Of the declared value · Min 100 JOD / month</small></div>' : '<div><i><span>Insurance</span><span class="ar">التأمين</span></i><b>Not included</b><small class="ar">غير مشمول</small></div>') +
+  '<div><i><span>Contract Period</span><span class="ar">مدة العقد</span></i><b>' + esc(x.Period || '—') + '</b><small>Start: ' + (x.StartDate ? D.dmy(x.StartDate) : '—') + '</small></div></div>' +
+  '<div class="tx"><span>Prices exclude 16% sales tax.</span><span class="ar">الأسعار غير شاملة ضريبة المبيعات 16%</span></div>' +
+  '<div class="eb"><span>TERMS &amp; CONDITIONS</span><span class="ar">الشروط والأحكام</span></div>' +
+  '<div class="tc"><div>' + terms.map((t, i) => '<p><b>' + ('0' + (i + 1)).slice(-2) + '</b>' + esc(t.en) + '</p>').join('') + '</div><div class="ar">' + terms.map((t, i) => '<p><b>' + ('0' + (i + 1)).slice(-2) + '</b>' + esc(t.ar) + '</p>').join('') + '</div></div>' +
+  '<div class="sg"><div>Approved by · <span class="ar">اعتماد</span><br>' + stamp + '</div><div>Customer Acceptance · <span class="ar">موافقة العميل</span><br>Name / Signature / Stamp · <span class="ar">الاسم / التوقيع / الختم</span></div></div>' +
+  '</div></td></tr></tbody></table><div class="ft prt">' + FT + '</div></div>';
+}
+function showDoc(x) {
+  $('#doc').innerHTML = docHtml(x); $('#docwrap').style.display = 'block'; $('#docwrap').scrollTop = 0;
+  document.title = 'Quotation ' + x.Title + (Number(x.Version) > 1 ? ' v' + x.Version : '') + ' - ' + x.Customer;
+}
+$('#docclose').onclick = () => { $('#docwrap').style.display = 'none'; document.title = 'مونة · العقود'; };
+$('#docprint').onclick = () => window.print();
+
+// ======================= شاشة العرض =======================
+async function vQuote(id) {
+  const g = await D.getQuote(id); const x = g.quote, a = g.actions, d = x.data;
+  const lines = d.lines || [];
+  app.innerHTML = '<div class="row" style="margin-bottom:12px"><div><h1 class="ltr" style="text-align:right">' + esc(x.Title) + ' · v' + x.Version + '</h1><div class="sub" style="margin:0">' + esc(x.Customer) + ' · ' + D.dmy(x.QDate) + ' · رفعه ' + esc(x.CreatedByName || x.CreatedBy) + '</div></div>' + stBadge(x.st, x.stLabel) + '<span class="sp"></span>' +
+    '<button class="btn" id="q_doc">📄 معاينة / طباعة</button>' + (x.FileUrl ? '<a class="btn" href="' + esc(x.FileUrl) + '" target="_blank">الملف الأصلي</a>' : '') + '</div>' +
+    (x.Status === 'rejected' ? '<div class="cmp" style="background:var(--rbg);border-color:#f3b3ae;color:var(--red)">رفضه ' + esc(x.DecidedByName) + ' بتاريخ ' + D.dmy(x.DecidedAt) + ': ' + esc(x.DecisionNote) + '</div>' : '') +
+    (g.prev ? '<div class="cmp">مقارنة مع النسخة ' + g.prev.version + ' (' + esc(g.prev.status) + '): <b>' + (g.cmp.changed ? 'تغيّر ' + g.cmp.changed + ' سعر' : 'ما تغيّرت الأسعار') + '</b>' + (g.cmp.added ? ' · ' + g.cmp.added + ' سطر جديد' : '') + (g.cmp.removed.length ? ' · انشال ' + g.cmp.removed.length + ' سطر' : '') + '</div>' : '') +
+    '<div class="card"><h3>الإجراءات</h3><div class="row" id="acts">' +
+    (a.approve ? '<button class="btn g" id="a_ok">✓ موافقة' + (a.approveAs === 'delegate' ? ' (بالتفويض)' : '') + '</button><button class="btn rr" id="a_no">✕ رفض</button>' : '') +
+    (a.submit ? '<button class="btn g" id="a_sub">إرسال للموافقة ←</button>' : '') + (a.edit ? '<button class="btn" id="a_edit">✎ تعديل' + (x.Status === 'rejected' ? ' (نسخة جديدة)' : '') + '</button>' : '') +
+    (a.send ? '<button class="btn p" id="a_sent">✉ انبعت للعميل</button>' : '') + (a.reply ? '<button class="btn g" id="a_acc">العميل وافق</button><button class="btn r" id="a_dec">العميل رفض</button>' : '') +
+    (a.contract ? '<button class="btn p" id="a_con">إنشاء عقد من العرض</button>' : '') + (x.ContractId ? '<a class="btn" href="#c/' + x.ContractId + '">فتح العقد</a>' : '') +
+    (a.newVersion ? '<a class="btn" href="#upload">⬆ رفع نسخة معدّلة</a>' : '') +
+    (!a.approve && a.approveWhy && x.Status === 'pending' ? '<span class="sub" style="margin:0">' + esc(a.approveWhy) + '</span>' : '') +
+    '</div></div>' +
+    '<div class="two" style="grid-template-columns:1fr 300px"><div>' +
+    '<div class="card"><h3>البيانات</h3><div class="grid4"><div class="f"><label>صالح لغاية</label><div class="ro">' + D.dmy(x.ValidUntil) + '</div></div><div class="f"><label>بداية العقد</label><div class="ro">' + (x.StartDate ? D.dmy(x.StartDate) : '—') + '</div></div><div class="f"><label>مدة العقد</label><div class="ro">' + esc(x.Period || '—') + '</div></div><div class="f"><label>الحد الأدنى للفوترة</label><div class="ro">' + esc(x.MinBilling || '—') + '</div></div></div>' +
+    '<div class="ins"><span class="badge b-blue">التأمين</span><span>' + (d.insurance ? '<span class="ltr">0.3% yearly ÷ 12 · Of the declared value · Min 100 JOD/month</span>' : 'غير مشمول') + '</span></div></div>' +
+    '<div class="card"><h3>أسطر الأسعار (' + lines.length + ')</h3><div style="overflow:auto">' + linesEditor(lines, false) + '</div>' + (g.cmp.removed.length ? '<div class="sub" style="margin-top:8px;color:var(--red)">انشال من النسخة السابقة: ' + g.cmp.removed.map(l => esc(l.service + ' · ' + (l.desc || l.uom) + ' (' + money(l.rate) + ')')).join('، ') + '</div>' : '') + '</div>' +
+    '<div class="card"><h3>الشروط والأحكام</h3>' + (d.terms || []).map((t, i) => '<div class="grid3" style="grid-template-columns:28px 1fr 1fr;border-bottom:1px solid #eef2f6;padding:6px 0;font-size:12.5px"><b style="color:var(--blue)">' + ('0' + (i + 1)).slice(-2) + '</b><div class="ltr">' + esc(t.en) + '</div><div>' + (esc(t.ar) || '<span class="badge b-amber">بدون ترجمة</span>') + '</div></div>').join('') + '</div>' +
+    '</div><div><div class="card"><h3>النسخ</h3><ul class="tl">' + g.versions.map(v => '<li>' + (v.id === x.id ? '<b>' : '<a href="#q/' + v.id + '">') + 'نسخة ' + v.version + (v.id === x.id ? '</b>' : '</a>') + ' · ' + stBadge(v.st, v.status) + ' <span>' + v.date + '</span></li>').join('') + '</ul></div>' +
+    '<div class="card"><h3>السجل</h3><ul class="tl">' + g.log.map(l => '<li><b>' + esc(l.Title) + '</b><br><span>' + esc(String(l.By || '').replace(/\s*<.*>/, '')) + ' · ' + D.dmy(l.Time) + '</span>' + (l.Details ? '<br><span>' + esc(l.Details) + '</span>' : '') + '</li>').join('') + '</ul></div></div></div>';
+  $('#q_doc').onclick = () => showDoc(x);
+  const act = (fn, msg) => async ev => run(async () => { await fn(); toast(msg); route(); }, ev.target);
+  if ($('#a_ok')) $('#a_ok').onclick = act(() => D.decide(id, true, ''), 'تمت الموافقة ✓');
+  if ($('#a_no')) $('#a_no').onclick = () => askNote('سبب الرفض', 'رفض', async n => { await D.decide(id, false, n); toast('انرفض العرض'); route(); });
+  if ($('#a_sub')) $('#a_sub').onclick = act(() => D.submitQuote(id), 'انبعت للموافقة ✓');
+  if ($('#a_sent')) $('#a_sent').onclick = act(() => D.markSent(id), 'انسجّل إنه انبعت للعميل ✓');
+  if ($('#a_acc')) $('#a_acc').onclick = () => askNote('ملاحظة (اختياري)', 'العميل وافق', async n => { await D.clientReply(id, true, n); toast('انسجّلت موافقة العميل ✓'); route(); }, true);
+  if ($('#a_dec')) $('#a_dec').onclick = () => askNote('سبب رفض العميل', 'تسجيل', async n => { await D.clientReply(id, false, n); toast('انسجّل رفض العميل'); route(); });
+  if ($('#a_con')) $('#a_con').onclick = () => contractForm({ quoteId: id, start: x.StartDate ? D.dmy(x.StartDate) : '', period: x.Period });
+  if ($('#a_edit')) $('#a_edit').onclick = () => { R = Object.assign({ ref: x.Title, version: x.Status === 'rejected' ? Number(x.Version) + 1 : x.Version, customerId: x.CustomerId, customerMatched: true, customerName: x.Customer, customer: x.Customer, qdate: D.dmy(x.QDate), validDays: Math.round((new Date(x.ValidUntil) - new Date(x.QDate)) / 864e5) || 15, start: x.StartDate ? D.dmy(x.StartDate) : '', period: x.Period, minBilling: x.MinBilling, template: d.template, lines: d.lines, insurance: d.insurance, terms: d.terms, fixes: d.fixes || [], warnings: [], prev: null, cmp: { changed: 0, added: 0, removed: [] }, file: { name: 'الملف الأصلي (محفوظ)', size: 0 }, fileUrl: x.FileUrl || '', pages: 0 }); R._editId = x.Status === 'draft' ? x.id : 0; drawReview(); patchEditSave(); };
+}
+function patchEditSave() { // تعديل مسودة موجودة بدل إنشاء جديدة
+  const r = R; if (!r._editId) return;
+  const save = submit => async ev => { collectReview(); await run(async () => { await D.updateDraft(r._editId, { customerName: r.customerName, qdate: r.qdate, validDays: r.validDays, start: r.start, period: r.period, minBilling: r.minBilling, template: r.template, lines: r.lines, insurance: r.insurance, terms: r.terms, fixes: r.fixes }); if (submit) await D.submitQuote(r._editId); toast(submit ? 'انبعت للموافقة ✓' : 'انحفظ ✓'); const id = r._editId; R = null; location.hash = '#q/' + id; route(); }, ev.target); };
+  $('#r_send').onclick = save(true); $('#r_draft').onclick = save(false); $('#r_cancel').onclick = () => { const id = r._editId; R = null; route(); location.hash = '#q/' + id; };
+}
+function askNote(label, btn, fn, optional) {
+  modal('<h3>' + esc(label) + '</h3><textarea class="inp" id="m_note" rows="3"></textarea><div class="row" style="margin-top:12px"><button class="btn p" id="m_ok">' + esc(btn) + '</button><button class="btn" id="m_x">إلغاء</button></div>');
+  $('#m_x').onclick = closeModal; $('#m_note').focus();
+  $('#m_ok').onclick = ev => { const n = $('#m_note').value.trim(); if (!n && !optional) return toast('اكتب الملاحظة', true); run(async () => { await fn(n); closeModal(); }, ev.target); };
+}
+
+// ======================= الموافقات =======================
+async function vApprovals() {
+  const list = await D.pendingApprovals(); PEND = list.length; drawNav('approvals', PEND);
+  app.innerHTML = '<h1>الموافقات</h1><div class="sub">' + (list.length ? list.length + ' عرض بانتظار الموافقة' : 'ما في عروض بتستنى') + '</div>' +
+    list.map(o => { const x = o.quote, ls = x.data.lines || [];
+      const ch = ls.filter(l => l.old != null || l.isNew);
+      return '<div class="qcard"><div class="hd"><b class="ltr">' + esc(x.Title) + ' · v' + x.Version + '</b><span>' + esc(x.Customer) + '</span>' + stBadge('pending', 'بانتظار الموافقة') + '<span class="sp" style="flex:1"></span><span class="sub" style="margin:0">' + esc(x.CreatedByName) + ' · ' + D.dmy(x.SubmittedAt) + '</span></div>' +
+      '<div class="sub" style="margin-bottom:8px">' + ls.length + ' سطر سعر · ' + (x.data.insurance ? 'مع تأمين' : 'بدون تأمين') + (o.prev ? ' · مقارنة مع نسخة ' + o.prev.version + ': <b style="color:var(--amber)">' + (o.cmp.changed ? 'تغيّر ' + o.cmp.changed + ' سعر' : 'ما تغيّرت الأسعار') + '</b>' + (o.cmp.added ? ' · ' + o.cmp.added + ' جديد' : '') + (o.cmp.removed.length ? ' · انشال ' + o.cmp.removed.length : '') : ' · عرض جديد') + '</div>' +
+      (ch.length ? '<table class="lines" style="margin-bottom:10px"><tbody>' + ch.map(l => '<tr class="' + (l.isNew ? 'new' : 'chg') + '"><td>' + esc(l.service) + '</td><td>' + esc(l.desc || l.uom) + '</td><td style="white-space:nowrap"><b>' + money(l.rate) + '</b>' + (l.old != null ? '<span class="old">' + money(l.old) + '</span>' : ' <span class="newtag">جديد</span>') + '</td></tr>').join('') + '</tbody></table>' : '') +
+      '<div class="row">' + (o.can ? '<button class="btn g" data-ok="' + x.id + '">✓ موافقة</button><button class="btn rr" data-no="' + x.id + '">✕ رفض</button>' : '<span class="sub" style="margin:0">' + esc(o.why || 'للعرض فقط') + '</span>') + '<button class="btn" data-doc="' + x.id + '">📄 معاينة العرض</button><a class="btn" href="#q/' + x.id + '">التفاصيل</a></div></div>';
+    }).join('');
+  const byId = {}; list.forEach(o => byId[o.quote.id] = o.quote);
+  app.querySelectorAll('[data-ok]').forEach(b => b.onclick = ev => run(async () => { await D.decide(+b.dataset.ok, true, ''); toast('تمت الموافقة ✓'); route(); }, ev.target));
+  app.querySelectorAll('[data-no]').forEach(b => b.onclick = () => askNote('سبب الرفض', 'رفض', async n => { await D.decide(+b.dataset.no, false, n); toast('انرفض العرض'); route(); }));
+  app.querySelectorAll('[data-doc]').forEach(b => b.onclick = () => showDoc(byId[b.dataset.doc]));
+}
+
+// ======================= العقود =======================
+async function vContracts() {
+  const list = await D.listContracts();
+  app.innerHTML = '<div class="row" style="margin-bottom:12px"><div><h1>العقود</h1><div class="sub" style="margin:0">' + list.length + ' عقد</div></div><span class="sp"></span>' + (CAN.write ? '<button class="btn p" id="c_new">+ عقد بدون عرض (عقد قديم)</button>' : '') + '</div>' +
+    '<div class="card">' + (list.length ? '<table class="t"><thead><tr><th>رقم العقد</th><th>العميل</th><th>العرض</th><th>البداية</th><th>النهاية</th><th>الحالة</th></tr></thead><tbody>' +
+    list.map(c => '<tr class="click" data-go="#c/' + c.id + '"><td class="ltr" style="text-align:right">' + esc(c.Title) + '</td><td>' + esc(c.Customer) + '</td><td class="ltr" style="text-align:right">' + esc(c.QuoteRef || '—') + '</td><td>' + D.dmy(c.Start) + '</td><td>' + D.dmy(c.End) + (c.st === 'ending' ? ' <span class="badge b-amber">' + c.daysLeft + ' يوم</span>' : '') + '</td><td>' + (c.RenewedBy ? stBadge('renewed', 'تجدّد') : stBadge(c.st, c.stLabel)) + '</td></tr>').join('') + '</tbody></table>' : '<div class="empty">ما في عقود لسا. العقد بينعمل من عرض وافق عليه العميل.</div>') + '</div>';
+  bindGo();
+  if ($('#c_new')) $('#c_new').onclick = async () => contractForm({ customers: await D.customers() });
+}
+function contractForm(o) {
+  const s = D.parseDmy(o.start) || new Date();
+  const yrs = /(\d+)\s*year/i.exec(o.period || ''), mos = /(\d+)\s*month/i.exec(o.period || '');
+  const e = new Date(s); if (mos) e.setMonth(e.getMonth() + Number(mos[1])); else e.setFullYear(e.getFullYear() + (yrs ? Number(yrs[1]) : 1)); e.setDate(e.getDate() - 1);
+  const v = d => d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  modal('<h3>' + (o.renews ? 'تجديد العقد' : 'عقد جديد') + '</h3>' + (o.customers ? '<div class="f" style="margin-bottom:10px"><label>العميل</label><select id="m_cust"><option value="">اختار…</option>' + o.customers.map(c => '<option value="' + c.id + '">' + esc(c.Title) + '</option>').join('') + '</select></div><div class="f" style="margin-bottom:10px"><label>رقم العرض المرجعي (اختياري)</label><input id="m_qref"></div>' : '') +
+    '<div class="grid3" style="grid-template-columns:1fr 1fr"><div class="f"><label>بداية العقد</label><input type="date" id="m_s" value="' + v(s) + '"></div><div class="f"><label>نهاية العقد</label><input type="date" id="m_e" value="' + v(e) + '"></div></div>' +
+    '<div class="f" style="margin-top:10px"><label>ملاحظات</label><textarea id="m_n" rows="2"></textarea></div><div class="sub" style="margin-top:8px">العقد بيصير «ساري» لما ترفع النسخة الموقّعة.</div><div class="row" style="margin-top:12px"><button class="btn p" id="m_ok">إنشاء العقد</button><button class="btn" id="m_x">إلغاء</button></div>');
+  $('#m_x').onclick = closeModal;
+  $('#m_ok').onclick = ev => run(async () => {
+    const id = await D.createContract({ quoteId: o.quoteId, customerId: o.customers ? $('#m_cust').value : o.customerId, quoteRef: o.customers ? $('#m_qref').value : '', start: $('#m_s').value, end: $('#m_e').value, notes: $('#m_n').value, renews: o.renews });
+    closeModal(); toast('انعمل العقد ✓'); location.hash = '#c/' + id;
+  }, ev.target);
+}
+function pickFile(accept, fn) { const p = $('#anypick'); p.accept = accept || ''; p.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) fn(f); }; p.click(); }
+async function vContract(id) {
+  const g = await D.getContract(id); const c = g.contract, q = g.quote;
+  app.innerHTML = '<div class="row" style="margin-bottom:12px"><div><h1 class="ltr" style="text-align:right">' + esc(c.Title) + '</h1><div class="sub" style="margin:0"><a href="#cu/' + c.CustomerId + '">' + esc(c.Customer) + '</a></div></div>' + (c.RenewedBy ? stBadge('renewed', 'تجدّد') : stBadge(c.st, c.stLabel)) + '<span class="sp"></span>' +
+    (q ? '<button class="btn" id="c_doc">📄 عرض السعر</button><a class="btn" href="#q/' + q.id + '">فتح العرض</a>' : '') + '</div>' +
+    (c.Status === 'draft' ? '<div class="cmp">العقد لسا مش ساري. ارفع النسخة الموقّعة لحتى يصير ساري.</div>' : '') +
+    (g.renewed ? '<div class="info">تجدّد هاد العقد بالعقد <a href="#c/' + g.renewed.id + '">' + esc(g.renewed.no) + '</a></div>' : '') +
+    '<div class="card"><h3>الإجراءات</h3><div class="row">' + (g.canEdit ? '<button class="btn g" id="c_sign">⬆ رفع العقد الموقّع</button><button class="btn" id="c_att">📎 إرفاق ملف</button><button class="btn" id="c_ed">✎ تعديل التواريخ</button>' + (!c.RenewedBy && c.Status === 'active' ? '<button class="btn p" id="c_ren">↻ تجديد</button>' : '') : '') + '<button class="btn" disabled title="بيجهز لما يوصل قالب Word">📝 إنشاء ملف Word (قريباً)</button></div></div>' +
+    '<div class="two" style="grid-template-columns:1fr 300px"><div><div class="card"><h3>البيانات</h3><div class="grid4"><div class="f"><label>البداية</label><div class="ro">' + D.dmy(c.Start) + '</div></div><div class="f"><label>النهاية</label><div class="ro">' + D.dmy(c.End) + '</div></div><div class="f"><label>العرض</label><div class="ro ltr" style="text-align:right">' + esc(c.QuoteRef || '—') + '</div></div><div class="f"><label>العقد الموقّع</label><div class="ro">' + (c.SignedUrl ? '<a href="' + esc(c.SignedUrl) + '" target="_blank">فتح</a>' : '—') + '</div></div></div>' + (c.Notes ? '<div class="sub" style="margin-top:10px">' + esc(c.Notes) + '</div>' : '') + '</div>' +
+    (q ? '<div class="card"><h3>الأسعار (من العرض ' + esc(q.Title) + ' v' + q.Version + ')</h3><div style="overflow:auto">' + linesEditor(q.data.lines || [], false) + '</div></div>' : '') +
+    '</div><div><div class="card files"><h3>الملفات</h3>' + (g.files.length ? g.files.map(f => '<a href="' + esc(f.url) + '" target="_blank">📄 ' + esc(f.name) + '</a>').join('') : '<div class="sub">ما في ملفات</div>') + '</div>' +
+    '<div class="card"><h3>السجل</h3><ul class="tl">' + g.log.map(l => '<li><b>' + esc(l.Title) + '</b><br><span>' + esc(String(l.By || '').replace(/\s*<.*>/, '')) + ' · ' + D.dmy(l.Time) + '</span></li>').join('') + '</ul></div></div></div>';
+  if ($('#c_doc')) $('#c_doc').onclick = () => showDoc(q);
+  if ($('#c_sign')) $('#c_sign').onclick = () => pickFile('application/pdf,image/*', f => run(async () => { toast('جارٍ الرفع…'); await D.attachContract(id, f, true); toast('انرفع العقد الموقّع وصار ساري ✓'); route(); }));
+  if ($('#c_att')) $('#c_att').onclick = () => pickFile('', f => run(async () => { toast('جارٍ الرفع…'); await D.attachContract(id, f, false); toast('انرفع الملف ✓'); route(); }));
+  if ($('#c_ed')) $('#c_ed').onclick = () => {
+    const v = d => new Date(d).toISOString().slice(0, 10);
+    modal('<h3>تعديل العقد</h3><div class="grid3" style="grid-template-columns:1fr 1fr"><div class="f"><label>البداية</label><input type="date" id="m_s" value="' + v(c.Start) + '"></div><div class="f"><label>النهاية</label><input type="date" id="m_e" value="' + v(c.End) + '"></div></div><div class="f" style="margin-top:10px"><label>ملاحظات</label><textarea id="m_n" rows="3">' + esc(c.Notes || '') + '</textarea></div><div class="row" style="margin-top:12px"><button class="btn p" id="m_ok">حفظ</button><button class="btn" id="m_x">إلغاء</button></div>');
+    $('#m_x').onclick = closeModal; $('#m_ok').onclick = ev => run(async () => { await D.updateContract(id, { start: $('#m_s').value, end: $('#m_e').value, notes: $('#m_n').value }); closeModal(); toast('انحفظ ✓'); route(); }, ev.target);
+  };
+  if ($('#c_ren')) $('#c_ren').onclick = () => modal('<h3>تجديد العقد</h3><div class="sub">التجديد بيبدأ بعرض سعر جديد: ارفع عرض التجديد، ولما يوافق العميل اعمل منه العقد الجديد. أو اعمل العقد الجديد مباشرة إذا الأسعار ما تغيّرت.</div><div class="row" style="margin-top:12px"><a class="btn p" href="#upload" id="m_up">⬆ رفع عرض التجديد</a><button class="btn" id="m_direct">عقد جديد بنفس الأسعار</button><button class="btn" id="m_x">إلغاء</button></div>');
+  if ($('#c_ren')) { const o = $('#c_ren').onclick; $('#c_ren').onclick = () => { o(); $('#m_x').onclick = closeModal; $('#m_up').onclick = closeModal; $('#m_direct').onclick = () => { const s = new Date(c.End); s.setDate(s.getDate() + 1); contractForm({ customerId: c.CustomerId, customers: null, start: D.dmy(s), period: '1 Year', renews: id }); }; }; }
+}
+
+// ======================= العملاء =======================
+async function vCustomers() {
+  const [list, qs, cs] = await Promise.all([D.customers(), D.listQuotes(), D.listContracts()]);
+  const qn = {}, cn = {}; qs.forEach(x => qn[x.CustomerId] = (qn[x.CustomerId] || 0) + 1); cs.forEach(c => { if (c.Status === 'active' && c.st !== 'ended') cn[c.CustomerId] = (cn[c.CustomerId] || 0) + 1; });
+  app.innerHTML = '<div class="row" style="margin-bottom:12px"><div><h1>العملاء</h1><div class="sub" style="margin:0">' + list.length + ' عميل</div></div><span class="sp"></span><input class="inp" id="cs" placeholder="بحث…" style="max-width:240px">' + (CAN.write ? '<button class="btn p" id="cu_new">+ عميل</button>' : '') + '</div><div class="card" id="clist"></div>';
+  const draw = s => { const rows = list.filter(c => !s || (c.Title + ' ' + (c.NameAr || '')).toLowerCase().includes(s.toLowerCase()));
+    $('#clist').innerHTML = rows.length ? '<table class="t"><thead><tr><th>العميل</th><th>الاسم بالعربي</th><th>المسؤول</th><th>الهاتف</th><th>العروض</th><th>عقود سارية</th></tr></thead><tbody>' + rows.map(c => '<tr class="click" data-go="#cu/' + c.id + '"><td>' + esc(c.Title) + '</td><td>' + esc(c.NameAr || '') + '</td><td>' + esc(c.Contact || '') + '</td><td class="ltr" style="text-align:right">' + esc(c.Phone || '') + '</td><td>' + (qn[c.id] || 0) + '</td><td>' + (cn[c.id] || 0) + '</td></tr>').join('') + '</tbody></table>' : '<div class="empty">ما في عملاء</div>'; bindGo(); };
+  $('#cs').oninput = e => draw(e.target.value); draw('');
+  if ($('#cu_new')) $('#cu_new').onclick = () => customerForm({});
+}
+function customerForm(c) {
+  const fld = (k, l, ltr) => '<div class="f"><label>' + l + '</label><input id="m_' + k + '" value="' + esc(c[k] || '') + '"' + (ltr ? ' class="ltr"' : '') + '></div>';
+  modal('<h3>' + (c.id ? 'تعديل العميل' : 'عميل جديد') + '</h3><div class="grid3" style="grid-template-columns:1fr 1fr">' + fld('Title', 'الاسم (زي ما بيطلع بالعرض)') + fld('NameAr', 'الاسم بالعربي') + fld('Contact', 'الشخص المسؤول') + fld('Phone', 'الهاتف', 1) + fld('Email', 'الإيميل', 1) + '</div><div class="f" style="margin-top:10px"><label>ملاحظات</label><textarea id="m_Notes" rows="2">' + esc(c.Notes || '') + '</textarea></div><div class="row" style="margin-top:12px"><button class="btn p" id="m_ok">حفظ</button><button class="btn" id="m_x">إلغاء</button></div>');
+  $('#m_x').onclick = closeModal;
+  $('#m_ok').onclick = ev => run(async () => { const d = { id: c.id }; ['Title', 'NameAr', 'Contact', 'Phone', 'Email', 'Notes'].forEach(k => d[k] = $('#m_' + k).value); const r = await D.saveCustomer(d); closeModal(); toast('انحفظ ✓'); if (c.id) route(); else location.hash = '#cu/' + r.id; }, ev.target);
+}
+async function vCustomer(id) {
+  const g = await D.getCustomer(id); const c = g.customer;
+  app.innerHTML = '<div class="row" style="margin-bottom:12px"><div><h1>' + esc(c.Title) + '</h1><div class="sub" style="margin:0">' + esc([c.NameAr, c.Contact, c.Phone, c.Email].filter(Boolean).join(' · ')) + '</div></div><span class="sp"></span>' + (CAN.write ? '<button class="btn" id="cu_ed">✎ تعديل</button><button class="btn" id="cu_att">📎 إرفاق ملف</button>' : '') + '</div>' +
+    (c.Notes ? '<div class="info">' + esc(c.Notes) + '</div>' : '') +
+    '<div class="two" style="grid-template-columns:1fr 320px"><div><div class="card"><h3>عروض الأسعار</h3>' + quoteTable(g.quotes) + '</div>' +
+    '<div class="card"><h3>العقود</h3>' + (g.contracts.length ? '<table class="t"><tbody>' + g.contracts.map(k => '<tr class="click" data-go="#c/' + k.id + '"><td class="ltr" style="text-align:right">' + esc(k.Title) + '</td><td>' + D.dmy(k.Start) + ' ← ' + D.dmy(k.End) + '</td><td>' + (k.RenewedBy ? stBadge('renewed', 'تجدّد') : stBadge(k.st, k.stLabel)) + '</td></tr>').join('') + '</tbody></table>' : '<div class="empty">ما في عقود</div>') + '</div></div>' +
+    '<div><div class="card files"><h3>المرفقات</h3>' + (g.files.length ? g.files.map(f => '<a href="' + esc(f.url) + '" target="_blank">📄 ' + esc(f.name) + '</a>').join('') : '<div class="sub">ما في مرفقات. السجل التجاري والمراسلات بتنرفع هون.</div>') + '</div></div></div>';
+  bindGo();
+  if ($('#cu_ed')) $('#cu_ed').onclick = () => customerForm(c);
+  if ($('#cu_att')) $('#cu_att').onclick = () => pickFile('', f => run(async () => { toast('جارٍ الرفع…'); await D.attachCustomer(id, f); toast('انرفع الملف ✓'); route(); }));
+}
+
+// ======================= الإعدادات =======================
+async function vSettings() {
+  const g = await D.getAdmin(); const s = g.settings;
+  const sf = (k, ph) => '<div class="f"><label>' + esc(k) + '</label><input data-s="' + esc(k) + '" value="' + esc(s[k] || '') + '" placeholder="' + (ph || '') + '"></div>';
+  app.innerHTML = '<h1>الإعدادات</h1><div class="sub">للأدمن بس</div>' +
+    '<div class="card"><h3>المستخدمين والصلاحيات</h3><table class="t"><thead><tr><th>الإيميل</th><th>الاسم</th><th>الصلاحية</th><th></th></tr></thead><tbody>' +
+    g.users.map(u => '<tr><td class="ltr" style="text-align:right">' + esc(u.Title) + '</td><td>' + esc(u.FullName || '') + '</td><td>' + esc(D.ROLES[u.Role] || u.Role) + '</td><td><button class="btn sm r" data-udel="' + u.id + '">حذف</button></td></tr>').join('') +
+    '<tr><td><input class="inp ltr" id="u_e" placeholder="name@moonehtrade.com"></td><td><input class="inp" id="u_n" placeholder="الاسم"></td><td><select class="inp" id="u_r">' + Object.keys(D.ROLES).map(k => '<option value="' + k + '">' + D.ROLES[k] + '</option>').join('') + '</select></td><td><button class="btn sm p" id="u_add">إضافة / تعديل</button></td></tr></tbody></table>' +
+    '<div class="sub" style="margin-top:10px">المبيعات: ترفع العروض وتعمل العقود · المدير العام: يوافق ويرفض · المفوّض: يرفع العروض، ويوافق بفترة التفويض بس، وما بيوافق على عرض هو رفعه · المالية والعمليات: بيشوفوا كل إشي بدون تعديل</div></div>' +
+    '<div class="card"><h3>التفويض</h3><div class="grid3">' + sf('المفوّض (إيميل)') + sf('التفويض من', 'يوم/شهر/سنة') + sf('التفويض إلى', 'يوم/شهر/سنة') + '</div></div>' +
+    '<div class="card"><h3>المدد والتنبيهات</h3><div class="grid4">' + sf('صلاحية العرض (يوم)') + sf('تنبيه انتظار الموافقة (يوم)') + sf('تنبيه قرب انتهاء صلاحية العرض (يوم)') + sf('تنبيه نهاية العقد (يوم)') + '</div><div class="row" style="margin-top:12px"><button class="btn p" id="s_save">حفظ الإعدادات</button></div></div>' +
+    '<div class="card"><h3>ترجمة الشروط</h3><div class="sub">البنود المعروفة بتترجم تلقائياً. أي بند جديد بتترجمه مرة وحدة بشاشة المراجعة وبينحفظ هون، والمرة الجاية بيترجم لحاله.</div>' +
+    '<table class="t"><thead><tr><th>English</th><th>العربي</th><th></th></tr></thead><tbody>' + g.rules.map(r => '<tr><td class="ltr" style="font-size:12.5px">' + esc(r.en) + '</td><td style="font-size:12.5px">' + esc(r.ar) + '</td><td><span class="badge b-gray">ثابت</span></td></tr>').join('') +
+    g.terms.map(t => '<tr><td class="ltr" style="font-size:12.5px">' + esc(t.En) + '</td><td style="font-size:12.5px">' + esc(t.Ar) + '</td><td><button class="btn sm r" data-tdel2="' + t.id + '">حذف</button></td></tr>').join('') + '</tbody></table></div>' +
+    '<div class="card"><h3>سجل العمليات</h3><button class="btn" id="s_log">عرض آخر 300 عملية</button><div id="s_logv"></div></div>';
+  $('#u_add').onclick = ev => run(async () => { await D.saveUser({ email: $('#u_e').value, name: $('#u_n').value, role: $('#u_r').value }); toast('انحفظ ✓'); route(); }, ev.target);
+  app.querySelectorAll('[data-udel]').forEach(b => b.onclick = ev => { if (confirm('حذف المستخدم؟')) run(async () => { await D.deleteUser(+b.dataset.udel); toast('انحذف'); route(); }, ev.target); });
+  app.querySelectorAll('[data-tdel2]').forEach(b => b.onclick = ev => run(async () => { await D.deleteTerm(+b.dataset.tdel2); route(); }, ev.target));
+  $('#s_save').onclick = ev => run(async () => { const o = {}; app.querySelectorAll('[data-s]').forEach(i => o[i.dataset.s] = i.value); await D.saveSettings(o); toast('انحفظت الإعدادات ✓'); }, ev.target);
+  $('#s_log').onclick = ev => run(async () => { const l = await D.recentLog(); $('#s_logv').innerHTML = '<table class="t" style="margin-top:10px"><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>التفاصيل</th></tr></thead><tbody>' + l.map(x => '<tr><td>' + D.dmy(x.Time) + ' ' + new Date(x.Time).toTimeString().slice(0, 5) + '</td><td>' + esc(String(x.By || '').replace(/\s*<.*>/, '')) + '</td><td>' + esc(x.Title) + '</td><td style="font-size:12px">' + esc(x.Details || '') + '</td></tr>').join('') + '</tbody></table>'; }, ev.target);
+}
+
+// ======================= صفحة الإعداد =======================
+function vSetup() {
+  $('#top').style.display = 'none';
+  app.innerHTML = '<div class="card" style="max-width:640px;margin:40px auto"><h1>إعداد نظام العقود</h1><div class="sub">بيعمل القوائم على موقع MoonehContracts. شغّله مرة وحدة بحساب أدمن، وبتقدر تعيده بأي وقت بدون ما ينمسح إشي.</div><button class="btn p" id="setupBtn">ابدأ الإعداد</button><ul class="tl" id="setupLog" style="margin-top:14px"></ul><a class="btn" href="./" style="margin-top:10px;display:inline-block">فتح النظام</a></div>';
+  $('#setupBtn').onclick = ev => run(async () => { await D.setupLists(m => { $('#setupLog').insertAdjacentHTML('beforeend', '<li>✓ ' + esc(m) + '</li>'); }); }, ev.target);
+}
+
+// ======================= البداية =======================
+(async function start() {
+  try {
+    ME = await D.init(); if (!ME) return;
+    if (ME.role === 'setup') return vSetup();
+    if (!ME.role) { app.innerHTML = '<div class="card" style="max-width:560px;margin:40px auto;text-align:center"><h1>حسابك مش مضاف</h1><div class="sub">' + esc(ME.email) + '<br>اطلب من مسؤول النظام يضيفك من الإعدادات.</div><button class="btn" id="o2">تسجيل خروج</button></div>'; $('#o2').onclick = () => D.signOut(); return; }
+    CAN = D.can();
+    $('#top').style.display = 'flex'; $('#me').textContent = ME.name + ' · ' + (D.ROLES[ME.role] || ME.role); $('#out').onclick = () => D.signOut();
+    route();
+  } catch (e) { app.innerHTML = '<div class="card" style="color:var(--red);max-width:640px;margin:40px auto">' + esc(e.message) + '</div>'; console.error(e); }
+})();
+})();
+</script>
+</body>
+</html>
