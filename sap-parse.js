@@ -1,7 +1,7 @@
 // Mooneh Contracts — قارئ عروض الأسعار (PDF) — يدعم القالبين
 // parseQuote(pdfjsLib, data) -> {template, header, lines[], insurance, terms[], warnings[]}
 (function (root) {
-  const norm = s => (s || '').normalize('NFKC').replace(/\s+/g, ' ').trim();
+  const norm = s => (s || '').normalize('NFKC').replace(/[\u2010-\u2015\u2212]/g, '-').replace(/\s+/g, ' ').trim();
   const FIXES = [[/\bCartoons\b/gi, 'Cartons'], [/\bCelius\b/gi, 'Celsius'], [/first team/gi, 'first party']];
   let FIXLOG = null;
   const fix = s => FIXES.reduce((a, [r, t]) => a.replace(r, m => { if (FIXLOG) FIXLOG.add(m + ' → ' + t); return t; }), s);
@@ -37,6 +37,7 @@
   const joinCell = (lines, tight) => lines.reduce((a, l) => {
     if (!a) return l.s;
     if (tight && /[\d.,]$/.test(a) && /^[\d.,]/.test(l.s)) return a + l.s; // 2,000.0 + 00 JOD
+    if (/[a-z]{5,}$/i.test(a) && /[a-z]$/.test(a) && /^[a-z]{1,3}(?![a-z])/.test(l.s)) return a + l.s; // Contain+er ، Shipmen+t ، Temperatu+re-Controlled
     return a + ' ' + l.s;
   }, '');
 
@@ -90,6 +91,8 @@
   function parseRate(s) { const m = (s || '').replace(/,/g, '').match(/-?\d+(\.\d+)?/); return m ? +m[0] : null; }
   function tempMode(s) {
     const t = (s || '').replace(/\s/g, '');
+    const hits = [/2-8/.test(t), /15-25/.test(t), /frozen|-18|-20/i.test(t), /ambient/i.test(t)].filter(Boolean).length;
+    if (hits > 1) return (s || '').replace(/\s*°\s*C/g, ' °C').replace(/\s+/g, ' ').trim(); // أكثر من حرارة: النص زي ما هو
     if (/2-8/.test(t)) return '2-8';
     if (/15-25/.test(t)) return '15-25';
     if (/frozen|-18|-20/i.test(t)) return 'Frozen';

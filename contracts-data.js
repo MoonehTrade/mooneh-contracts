@@ -56,7 +56,7 @@
   }
   const normKey = s => String(s || '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim();
   const normName = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\b(est|establishment|co|company|ltd|llc|مؤسسة|شركة)\b/g, ' ').replace(/\s+/g, ' ').trim();
-  const lineKey = l => normKey((l.activity || '') + '|' + (l.service || '') + '|' + (l.desc || '') + '|' + (l.commodity || '') + '|' + (l.temp || '') + '|' + (l.uom || ''));
+  const lineKey = l => normKey((l.activity || '') + '|' + (l.service || '') + '|' + (l.desc || '') + '|' + (l.commodity || '') + '|' + (l.temp || '') + '|' + (l.period || '') + '|' + (l.uom || ''));
 
   // ===================== تسجيل الدخول و Graph =====================
   let msalApp = null, account = null, user = null, siteId = null, driveId = null, setCache = null;
@@ -309,7 +309,9 @@
     const s = await settings();
     const ref = txt(parsed.header.ref, 40);
     const vs = ref ? await versionsOf(ref) : [];
-    const version = vs.length ? Math.max.apply(null, vs.map(v => Number(v.Version) || 1)) + 1 : 1;
+    const last = vs[vs.length - 1];
+    const replaceId = last && last.Status === 'draft' ? last.id : 0; // مسودة ما انبعتت: الرفع الجديد بيحل محلها
+    const version = replaceId ? Number(last.Version) : (vs.length ? Math.max.apply(null, vs.map(v => Number(v.Version) || 1)) + 1 : 1);
     const prev = prevFor(vs, version);
     const cust = await matchCustomer(parsed.header.customer);
     const qd = parseDmy(parsed.header.date) || new Date();
@@ -317,10 +319,10 @@
     const lines = parsed.lines.map(l => Object.assign({}, l));
     const cmp = compare(lines, prev);
     const terms = await translateTerms(parsed.terms);
-    const open = vs.filter(v => ['draft', 'pending'].indexOf(v.Status) >= 0);
+    const open = vs.filter(v => v.id !== replaceId && ['draft', 'pending'].indexOf(v.Status) >= 0);
     return {
-      ref: ref, version: version, customer: parsed.header.customer, customerId: cust ? cust.id : 0, customerMatched: !!cust, customerName: cust ? cust.Title : '',
-      qdate: dmy(qd), validDays: vd || 15, start: parsed.header.start || '', period: (lines.map(l => l.period).filter(Boolean)[0]) || '',
+      ref: ref, version: version, replaceId: replaceId, customer: parsed.header.customer, customerId: cust ? cust.id : 0, customerMatched: !!cust, customerName: cust ? cust.Title : '',
+      qdate: dmy(qd), validDays: vd || 15, start: parsed.header.start || '', period: (new Set(lines.map(l => l.period).filter(Boolean)).size === 1 ? lines.map(l => l.period).filter(Boolean)[0] : ''),
       minBilling: (lines.map(l => l.minBilling).filter(Boolean)[0]) || '', template: parsed.template, lines: lines, insurance: parsed.insurance ? { rate: parsed.insurance.rate, uom: parsed.insurance.uom } : null,
       terms: terms, fixes: parsed.fixes || [], warnings: parsed.warnings || [],
       prev: prev ? { id: prev.id, version: prev.Version, status: prev.stLabel, date: dmy(prev.DecidedAt || prev.QDate) } : null, cmp: { changed: cmp.changed, added: cmp.added, removed: cmp.removed },
@@ -360,7 +362,7 @@
       if (d.fileUrl) f.FileUrl = d.fileUrl;
       const c = await create('quotes', f); id = c.id;
       await log('رفع عرض سعر ' + f.Title + ' نسخة ' + f.Version, 'quote', id, custName);
-    } else { await update('quotes', id, f); await log('تعديل مسودة عرض ' + f.Title, 'quote', id, ''); }
+    } else { await update('quotes', id, f); await log((file ? 'إعادة رفع' : 'تعديل') + ' مسودة عرض ' + f.Title + ' نسخة ' + f.Version, 'quote', id, ''); }
     if (file) {
       try { const up = await uploadFile([custName, 'عروض الأسعار'], file, f.Title + ' v' + f.Version + ' - ' + (file.name || 'quote.pdf')); await update('quotes', id, { FileUrl: up.url }); }
       catch (e) { await log('تعذّر رفع ملف العرض', 'quote', id, e.message); }

@@ -103,7 +103,7 @@ table.lines{width:100%;border-collapse:collapse;font-size:13px;direction:ltr}
 .qdoc .sm{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:10px;break-inside:avoid}
 .qdoc .sm div{border-top:3px solid #00c7ed;background:#f5f8fb;padding:8px 11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.qdoc .sm b{font-weight:600;font-size:12.5px}.qdoc .sm small{display:block;color:#5b6b7a;font-size:8.5px}
 .qdoc .tx{font-size:9.5px;color:#7a4d00;background:#fdf6e6;border-radius:4px;padding:6px 11px;display:flex;justify-content:space-between;margin-bottom:14px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.qdoc .tc{display:grid;grid-template-columns:1fr 1fr;gap:20px;break-inside:avoid;margin-bottom:14px;font-size:8.8px;color:#33475b;line-height:1.5}
+.qdoc .tcb{break-inside:avoid}.qdoc .tc{display:grid;grid-template-columns:1fr 1fr;gap:20px;break-inside:avoid;margin-bottom:14px;font-size:8.8px;color:#33475b;line-height:1.5}
 .qdoc .tc p{margin:0 0 4px;break-inside:avoid}.qdoc .tc b{color:#0072ed;margin:0 5px}
 .qdoc .sg{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:6px;break-inside:avoid}
 .qdoc .sg div{border-top:1px solid #0b1d33;padding-top:6px;font-size:9px;color:#5b6b7a;min-height:52px}
@@ -138,10 +138,10 @@ table.lines{width:100%;border-collapse:collapse;font-size:13px;direction:ltr}
 <input type="file" id="filepick" accept="application/pdf" hidden>
 <input type="file" id="anypick" hidden>
 
-<script src="config.js?v=1"></script>
+<script src="config.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.39.0/lib/msal-browser.min.js"></script>
-<script src="sap-parse.js?v=1"></script>
-<script src="contracts-data.js?v=1"></script>
+<script src="sap-parse.js?v=3"></script>
+<script src="contracts-data.js?v=3"></script>
 <script>
 (function () {
 'use strict';
@@ -267,8 +267,8 @@ function fileChip(f, pages) { return '<div style="display:flex;gap:10px;align-it
 
 function linesEditor(lines, editable) {
   const hasA = lines.some(l => l.commodity || l.temp || l.area);
-  const cols = editable ? 6 + (hasA ? 3 : 0) : 5 + (hasA ? 3 : 0);
-  let html = '<table class="lines"><thead><tr><th style="width:30px">#</th><th>Service</th>' + (hasA ? '<th>Commodity</th><th>Temp</th><th>Area</th>' : '') + '<th>Description</th><th>UOM</th><th style="width:130px">Unit Rate (JOD)</th>' + (editable ? '<th style="width:30px"></th>' : '') + '</tr></thead><tbody>';
+  const cols = editable ? 6 + (hasA ? 4 : 0) : 5 + (hasA ? 4 : 0);
+  let html = '<table class="lines"><thead><tr><th style="width:30px">#</th><th>Service</th>' + (hasA ? '<th>Commodity</th><th>Temp</th><th>Area</th><th>Period</th>' : '') + '<th>Description</th><th>UOM</th><th style="width:130px">Unit Rate (JOD)</th>' + (editable ? '<th style="width:30px"></th>' : '') + '</tr></thead><tbody>';
   let grp = null, lastSvc = null;
   lines.forEach((l, i) => {
     if (l.activity !== grp) { grp = l.activity; lastSvc = null; html += '<tr class="gp"><td colspan="' + cols + '">' + (editable ? '<input data-i="' + i + '" data-k="activity" value="' + esc(l.activity) + '" style="font-weight:700;color:var(--blue2);text-transform:uppercase;width:60%">' : esc(l.activity || '—')) + '</td></tr>'; }
@@ -276,7 +276,7 @@ function linesEditor(lines, editable) {
     const cell = (k, w) => editable ? '<input data-i="' + i + '" data-k="' + k + '" value="' + esc(l[k]) + '"' + (w ? ' style="width:' + w + 'px"' : '') + '>' : esc(k === 'temp' ? tempLabel(l[k]) : l[k]);
     const svcShow = editable ? cell('service') : (l.service === lastSvc ? '' : esc(l.service));
     lastSvc = l.service;
-    html += '<tr class="' + cls + '"><td>' + (i + 1) + '</td><td>' + svcShow + '</td>' + (hasA ? '<td>' + cell('commodity') + '</td><td>' + cell('temp', 80) + '</td><td>' + cell('area') + '</td>' : '') +
+    html += '<tr class="' + cls + '"><td>' + (i + 1) + '</td><td>' + svcShow + '</td>' + (hasA ? '<td>' + cell('commodity') + '</td><td>' + cell('temp', 110) + '</td><td>' + cell('area') + '</td><td>' + cell('period', 90) + '</td>' : '') +
       '<td>' + (editable ? '<textarea data-i="' + i + '" data-k="desc" rows="' + Math.max(1, Math.ceil(String(l.desc || '').length / 48)) + '">' + esc(l.desc) + '</textarea>' : esc(l.desc)) + '</td><td>' + cell('uom', 100) + '</td>' +
       '<td>' + (editable ? '<input class="num" data-i="' + i + '" data-k="rate" value="' + esc(l.rate) + '" inputmode="decimal">' : '<b>' + money(l.rate) + '</b>') +
       (l.old != null ? '<span class="old">' + money(l.old) + '</span>' : '') + (l.isNew ? ' <span class="newtag">جديد</span>' : '') + '</td>' +
@@ -290,7 +290,7 @@ function termsEditor(terms) {
 }
 function drawReview() {
   const r = R; const unk = r.terms.filter(t => !t.ar).length;
-  const need = []; if (!r.start) need.push('تاريخ بداية العقد فاضي بالملف'); if (!r.period) need.push('مدة العقد فاضية بالملف'); if (!r.minBilling) need.push('الحد الأدنى للفوترة مش مذكور');
+  const need = []; if (!r.start) need.push('تاريخ بداية العقد فاضي بالملف'); if (!r.period) need.push(new Set(r.lines.map(l => l.period).filter(Boolean)).size > 1 ? 'مدة العقد مختلفة بين الأسطر (' + Array.from(new Set(r.lines.map(l => l.period).filter(Boolean))).join(' / ') + ')، فبتطلع جنب كل سطر بالعرض' : 'مدة العقد فاضية بالملف'); if (!r.minBilling) need.push('الحد الأدنى للفوترة مش مذكور');
   if (unk) need.push(unk + ' شرط بدون ترجمة عربية (لازم قبل الإرسال)'); if (!r.customerMatched) need.push('عميل جديد، رح ينضاف تلقائياً'); r.warnings.forEach(w => need.push(w));
   app.innerHTML = '<div class="steps"><div class="st done">١ · رفع الملف ✓</div><div class="st on">٢ · مراجعة وتعبئة</div><div class="st">٣ · معاينة العرض</div><div class="st">٤ · إرسال للموافقة</div></div>' +
   '<div class="two"><div><h1>رفع عرض سعر</h1><div class="sub">راجع اللي انقرأ وعبّي الناقص</div>' +
@@ -299,6 +299,7 @@ function drawReview() {
   (r.fixes.length ? '<ul class="fix">' + r.fixes.map(x => '<li><span class="k">✓</span><span>' + esc(x) + '</span></li>').join('') + '</ul>' : '<div class="sub">ما احتاج تصحيح</div>') + '</div>' +
   (need.length ? '<div class="card"><h3>بحاجة انتباهك <span class="badge b-amber">' + need.length + '</span></h3><ul class="fix">' + need.map(x => '<li><span class="wn">!</span><span>' + esc(x) + '</span></li>').join('') + '</ul></div>' : '') +
   '</div><div>' +
+  (r.replaceId ? '<div class="info">في مسودة سابقة من نفس العرض (نسخة ' + r.version + ') ما انبعتت للموافقة. هاد الرفع رح يحل محلها.</div>' : '') +
   (r.openVersion ? '<div class="info">في نسخة ' + r.openVersion.version + ' من هاد العرض حالتها «' + esc(r.openVersion.status) + '». النسخة الجديدة رح تحل محلها عند الموافقة.</div>' : '') +
   (r.prev ? '<div class="cmp"><b>نسخة ' + r.version + '</b> من العرض ' + esc(r.ref) + ' · النسخة السابقة (' + r.prev.version + ') ' + esc(r.prev.status) + ' · <b>' + (r.cmp.changed ? 'تغيّر ' + r.cmp.changed + ' سعر' : 'ما تغيّرت الأسعار') + '</b>' + (r.cmp.added ? ' · ' + r.cmp.added + ' سطر جديد' : '') + (r.cmp.removed.length ? ' · انشال ' + r.cmp.removed.length + ' سطر' : '') + '</div>' : '') +
   '<div class="card"><h3>بيانات العرض</h3><div class="grid4">' +
@@ -356,7 +357,7 @@ function bindReview() {
   const save = submit => async ev => {
     collectReview();
     await run(async () => {
-      const id = await D.saveQuote({ ref: r.ref, version: r.version, customerId: r.customerMatched && r.customerName === r.customerNameOrig ? r.customerId : 0, customerName: r.customerName, qdate: r.qdate, validDays: r.validDays, start: r.start, period: r.period, minBilling: r.minBilling, template: r.template, lines: r.lines, insurance: r.insurance, terms: r.terms, fixes: r.fixes, fileUrl: r.fileUrl }, r.file instanceof File ? r.file : null, submit);
+      const id = await D.saveQuote({ id: r.replaceId || 0, ref: r.ref, version: r.version, customerId: r.customerMatched && r.customerName === r.customerNameOrig ? r.customerId : 0, customerName: r.customerName, qdate: r.qdate, validDays: r.validDays, start: r.start, period: r.period, minBilling: r.minBilling, template: r.template, lines: r.lines, insurance: r.insurance, terms: r.terms, fixes: r.fixes, fileUrl: r.fileUrl }, r.file instanceof File ? r.file : null, submit);
       toast(submit ? 'انبعت العرض للموافقة ✓' : 'انحفظ كمسودة ✓'); R = null; location.hash = '#q/' + id;
     }, ev.target);
   };
@@ -373,10 +374,11 @@ function docHtml(x, draft) {
   const d = x.data || {}; const lines = d.lines || [];
   const approved = ['approved', 'sent', 'accepted'].includes(x.Status);
   const act = Array.from(new Set(lines.map(l => l.activity).filter(Boolean)));
+  const mixedPeriod = new Set(lines.map(l => l.period).filter(Boolean)).size > 1;
   let rows = '', grp = null, last = null;
   lines.forEach((l, i) => {
     if (act.length > 1 && l.activity !== grp) { grp = l.activity; last = null; rows += '<tr class="gp"><td colspan="5">' + esc(l.activity) + '</td></tr>'; }
-    const desc = [l.commodity, tempLabel(l.temp), l.area, l.desc].filter(Boolean).join(' · ');
+    const desc = [l.commodity, tempLabel(l.temp), l.area, l.desc, mixedPeriod ? l.period : ''].filter(Boolean).join(' · ');
     rows += '<tr><td class="n">' + ('0' + (i + 1)).slice(-2) + '</td><td>' + (l.service === last ? '' : esc(l.service)) + '</td><td class="ds">' + esc(desc) + '</td><td>' + esc(l.uom) + '</td><td class="r">' + money(l.rate) + '</td></tr>';
     last = l.service;
   });
@@ -392,10 +394,10 @@ function docHtml(x, draft) {
   '<table class="it"><thead><tr><th></th><th>Service<span class="ar">الخدمة</span></th><th>Description<span class="ar">الوصف</span></th><th>UOM<span class="ar">الوحدة</span></th><th style="text-align:right">Unit Rate (JOD)<span class="ar">السعر</span></th></tr></thead><tbody>' + rows + '</tbody></table>' +
   '<div class="sm"><div><i><span>Minimum Billing</span><span class="ar">الحد الأدنى للفاتورة</span></i><b>' + esc(x.MinBilling || '—') + '</b></div>' +
   (d.insurance ? '<div><i><span>Monthly Declared Value</span><span class="ar">التأمين</span></i><b>0.3% yearly ÷ 12</b><small>Of the declared value · Min 100 JOD / month</small></div>' : '<div><i><span>Insurance</span><span class="ar">التأمين</span></i><b>Not included</b><small class="ar">غير مشمول</small></div>') +
-  '<div><i><span>Contract Period</span><span class="ar">مدة العقد</span></i><b>' + esc(x.Period || '—') + '</b><small>Start: ' + (x.StartDate ? D.dmy(x.StartDate) : '—') + '</small></div></div>' +
+  '<div><i><span>Contract Period</span><span class="ar">مدة العقد</span></i><b>' + esc(x.Period || (mixedPeriod ? 'Per line' : '—')) + '</b><small>Start: ' + (x.StartDate ? D.dmy(x.StartDate) : '—') + '</small></div></div>' +
   '<div class="tx"><span>Prices exclude 16% sales tax.</span><span class="ar">الأسعار غير شاملة ضريبة المبيعات 16%</span></div>' +
-  '<div class="eb"><span>TERMS &amp; CONDITIONS</span><span class="ar">الشروط والأحكام</span></div>' +
-  '<div class="tc"><div>' + terms.map((t, i) => '<p><b>' + ('0' + (i + 1)).slice(-2) + '</b>' + esc(t.en) + '</p>').join('') + '</div><div class="ar">' + terms.map((t, i) => '<p><b>' + ('0' + (i + 1)).slice(-2) + '</b>' + esc(t.ar) + '</p>').join('') + '</div></div>' +
+  '<div class="tcb"><div class="eb"><span>TERMS &amp; CONDITIONS</span><span class="ar">الشروط والأحكام</span></div>' +
+  '<div class="tc"><div>' + terms.map((t, i) => '<p><b>' + ('0' + (i + 1)).slice(-2) + '</b>' + esc(t.en) + '</p>').join('') + '</div><div class="ar">' + terms.map((t, i) => '<p><b>' + ('0' + (i + 1)).slice(-2) + '</b>' + esc(t.ar) + '</p>').join('') + '</div></div></div>' +
   '<div class="sg"><div>Approved by · <span class="ar">اعتماد</span><br>' + stamp + '</div><div>Customer Acceptance · <span class="ar">موافقة العميل</span><br>Name / Signature / Stamp · <span class="ar">الاسم / التوقيع / الختم</span></div></div>' +
   '</div></td></tr></tbody></table><div class="ft prt">' + FT + '</div></div>';
 }
