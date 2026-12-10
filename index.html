@@ -40,6 +40,7 @@ a.btn{text-decoration:none;display:inline-block}.btn.p{background:var(--blue);co
 .rkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}.rkpis div{background:var(--soft);border-top:3px solid var(--cyan);border-radius:8px;padding:9px 11px}.rkpis b{display:block;font-size:17px}.rkpis span{font-size:12px;color:var(--mut)}
 .rp{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start}.rp-list{display:flex;flex-direction:column;gap:6px}
 @media(max-width:900px){.rp{grid-template-columns:minmax(0,1fr)}.rp-list{flex-direction:row;overflow-x:auto;padding-bottom:4px}.rp-list b{display:none}.rp-list .btn{flex:0 0 auto;white-space:nowrap!important}.rp-side .card h3{display:none}.rp-ctrl .inp{width:100%!important}}
+.rtab{font-size:12.5px}.rtab tr.rup td:nth-last-child(-n+4){color:#067647;font-weight:600}.rtab tr.rdn td:nth-last-child(-n+4){color:#b42318;font-weight:600}.rtab tr.rnew td{background:#eef6ff}.rtab tr.rgone td{color:#8a94a0}
 .rtab tfoot td{background:#e6f1fd;font-weight:700}.rtab td{white-space:normal}
 @media print{body.rprint{background:#fff!important}body.rprint .top,body.rprint .navwrap,body.rprint .rp-side,body.rprint .rp-ctrl,body.rprint .toast{display:none!important}body.rprint .rp{display:block!important}body.rprint .card{border:0;box-shadow:none;padding:0}body.rprint main{padding:0;max-width:none}body.rprint .tw{overflow:visible}body.rprint .rtab{font-size:11px}body.rprint .rtab th{background:#1f2a36!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .lists{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.lc{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;min-width:0}
@@ -277,10 +278,10 @@ table.lines{width:100%;border-collapse:collapse;font-size:13px;direction:ltr}
 <input type="file" id="filepick" accept="application/pdf" hidden>
 <input type="file" id="anypick" hidden>
 
-<script src="config.js?v=10"></script>
+<script src="config.js?v=11"></script>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.39.0/lib/msal-browser.min.js"></script>
-<script src="sap-parse.js?v=10"></script>
-<script src="contracts-data.js?v=10"></script>
+<script src="sap-parse.js?v=11"></script>
+<script src="contracts-data.js?v=11"></script>
 <script>
 (function () {
 'use strict';
@@ -1001,7 +1002,7 @@ async function vReports() {
 }
 const RSTAT = { c_status: [['', 'كل الحالات'], ['active', 'ساري'], ['ending', 'قريب الانتهاء'], ['open', 'مفتوح'], ['ended', 'منتهي'], ['cancelled', 'ملغي'], ['unsigned', 'بانتظار التوقيع']],
   q_status: [['', 'كل الحالات'], ['draft', 'مسودة'], ['pending', 'بانتظار الموافقة'], ['approved', 'معتمد'], ['sent', 'عند العميل'], ['accepted', 'وافق العميل'], ['declined', 'رفض العميل'], ['rejected', 'مرفوض'], ['expired', 'انتهت صلاحيته']],
-  c_renew: [['', 'الكل'], ['yes', 'تجدّد'], ['no', 'ما تجدّد']], c_lines: [['', 'الكل'], ['added', 'انضافت'], ['ended', 'انتهت']] };
+  c_renew: [['', 'الكل'], ['yes', 'تجدّد'], ['no', 'ما تجدّد'], ['up', 'أسعار زادت'], ['down', 'أسعار نزلت']], c_lines: [['', 'الكل'], ['added', 'انضافت'], ['ended', 'انتهت']] };
 function setCtrl() {
   const st = RSTAT[RCUR]; $('#rs').style.display = st ? '' : 'none'; if (st) $('#rs').innerHTML = st.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join('');
   $('#rsv').style.display = RCUR === 'p_service' ? '' : 'none';
@@ -1031,12 +1032,36 @@ function runRep() {
     r.rows = L.map(c => [c.Title, c.Customer, dm(c.Start), dm(c.End), c.daysLeft, c.valLabel, c.ren ? 'تجدّد ← ' + c.ren.Title : 'لا']);
     r.totals = ['المجموع: ' + L.length + ' عقد', '', '', '', '', '', 'تجدّد: ' + L.filter(c => c.ren).length];
   } else if (RCUR === 'c_renew') {
-    let L = RD.contracts.filter(c => cOK(c) && !c.open && c.End && inR(c.End) && c.val !== 'cancelled' && T(c.End) < Date.now());
-    if (sf === 'yes') L = L.filter(c => c.ren); if (sf === 'no') L = L.filter(c => !c.ren);
-    const all = RD.contracts.filter(c => cOK(c) && !c.open && c.End && inR(c.End) && c.val !== 'cancelled' && T(c.End) < Date.now()), rn = all.filter(c => c.ren).length;
-    r.kpis = [['انتهت بالفترة', all.length], ['تجدّدت', rn], ['ما تجدّدت', all.length - rn], ['نسبة التجديد', all.length ? Math.round(rn / all.length * 100) + '%' : '—']];
-    r.title = 'التجديدات وتغيّر الأسعار'; r.columns = ['العقد القديم', 'العميل', 'انتهى', 'العقد الجديد', 'بدأ', 'تغيّر الأسعار %', 'الحالة'];
-    r.rows = L.sort((a, b) => T(a.End) - T(b.End)).map(c => { const ch = c.ren ? RD.priceChange(c.lines, c.ren.lines || []) : null; return [c.Title, c.Customer, dm(c.End), c.ren ? c.ren.Title : '—', c.ren ? dm(c.ren.Start) : '', ch == null ? '' : ch, c.ren ? 'تجدّد' : (c.Status === 'ended' ? 'العميل غادر' : 'ما تجدّد')]; });
+    const all = RD.contracts.filter(c => cOK(c) && !c.open && c.End && inR(c.End) && c.val !== 'cancelled' && T(c.End) < Date.now()).sort((a, b) => T(a.End) - T(b.End)), rn = all.filter(c => c.ren).length;
+    const nk = v => String(v || '').toLowerCase().replace(/\s+/g, ' ').trim(), k2 = l => nk(l.service) + '|' + nk(l.uom), k1 = l => k2(l) + '|' + nk(l.temp) + '|' + nk(l.loc);
+    const rows = [], cnt = { up: 0, down: 0, same: 0, added: 0, removed: 0 }, chs = [];
+    all.forEach(c => {
+      const base = [c.Title, c.ren ? c.ren.Title : '—', c.Customer, dm(c.End)];
+      if (!c.ren) { if (!sf || sf === 'no') rows.push(base.concat(['', '', '', '', '', '', '', '', '', c.Status === 'ended' ? 'العميل غادر' : 'ما تجدّد'])); return; }
+      const endT = T(c.End) - 864e5, olds = (c.lines || []).filter(l => !l.to || D.parseDmy(l.to) >= endT).map(l => ({ l: l, used: false }));
+      const take = (l, f) => olds.find(o => !o.used && f(o.l) === f(l));
+      const out = [];
+      (c.ren.lines || []).forEach(l => {
+        const o = take(l, k1) || take(l, k2); if (o) o.used = true;
+        const or = o ? Number(o.l.rate) : null, nr = l.rate == null || l.rate === '' ? null : Number(l.rate);
+        let res, d = '', pc = '';
+        if (!o) { res = 'خدمة جديدة'; cnt.added++; }
+        else if (or == null || nr == null || !isFinite(or) || !isFinite(nr)) res = '—';
+        else { d = Math.round((nr - or) * 1000) / 1000; pc = or ? Math.round((nr - or) / or * 1000) / 10 : '';
+          if (d > 0) { res = '▲ زاد'; cnt.up++; } else if (d < 0) { res = '▼ نزل'; cnt.down++; } else { res = 'نفس السعر'; cnt.same++; } if (pc !== '') chs.push(pc); }
+        out.push({ g: res.indexOf('زاد') >= 0 ? 'up' : res.indexOf('نزل') >= 0 ? 'down' : '', r: base.concat([l.service || '', [l.loc, l.desc].filter(Boolean).join(' · '), l.temp || '', l.uom || '', o ? or : '', nr == null ? '' : nr, d, pc, res]) });
+      });
+      olds.filter(o => !o.used).forEach(o => { cnt.removed++; out.push({ g: '', r: base.concat([o.l.service || '', [o.l.loc, o.l.desc].filter(Boolean).join(' · '), o.l.temp || '', o.l.uom || '', Number(o.l.rate), '', '', '', 'انشالت بالتجديد']) }); });
+      if (sf === 'no') return;
+      out.filter(x => !sf || sf === 'yes' || x.g === sf).forEach(x => rows.push(x.r));
+    });
+    const avg = chs.length ? Math.round(chs.reduce((a, b) => a + b, 0) / chs.length * 10) / 10 : null;
+    r.kpis = [['انتهت بالفترة', all.length], ['تجدّدت', rn], ['ما تجدّدت', all.length - rn], ['نسبة التجديد', all.length ? Math.round(rn / all.length * 100) + '%' : '—'],
+      ['أسعار زادت', cnt.up], ['أسعار نزلت', cnt.down], ['نفس السعر', cnt.same], ['متوسط التغيّر', avg == null ? '—' : (avg > 0 ? '+' : '') + avg + '%']];
+    r.title = 'التجديدات وتغيّر الأسعار'; r.columns = ['العقد القديم', 'العقد الجديد', 'العميل', 'انتهى', 'الخدمة', 'الموقع / الوصف', 'الحرارة', 'الوحدة', 'السعر القديم', 'السعر الجديد', 'الفرق', 'التغيّر %', 'النتيجة'];
+    r.rows = rows; r.totals = ['المجموع: ' + rows.length + ' سطر', '', '', '', 'خدمات جديدة: ' + cnt.added, 'انشالت: ' + cnt.removed];
+    r.note = 'المقارنة سطر بسطر حسب الخدمة والوحدة (والحرارة والموقع إذا موجودين). الأسطر اللي انتهت بنص العقد القديم ما بتدخل بالمقارنة.';
+    r.rowCls = row => /▲/.test(row[12]) ? 'rup' : /▼/.test(row[12]) ? 'rdn' : /جديدة/.test(row[12]) ? 'rnew' : /انشالت|ما تجدّد|غادر/.test(row[12]) ? 'rgone' : '';
   } else if (RCUR === 'c_rooms') {
     const rows = []; RD.contracts.filter(c => cOK(c) && live(c)).forEach(c => c.lines.filter(l => l.loc && l.state !== 'ended').forEach(l => rows.push([l.loc, c.Customer, c.Title, l.service, l.temp || '', l.uom || '', l.rate, l.from || 'مع العقد', l.to || (c.open ? 'مفتوح' : dm(c.End)), l.state === 'upcoming' ? 'بيبدأ لاحقاً' : 'شغّال'])));
     rows.sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'ar', { numeric: true }));
@@ -1060,12 +1085,12 @@ function runRep() {
     r.title = 'مقارنة سعر: ' + sv; r.columns = ['العميل', 'المصدر', 'الوصف', 'الحرارة', 'الموقع', 'الوحدة', 'السعر']; r.rows = rows; r.totals = ['المجموع: ' + rows.length + ' سعر'];
     r.note = 'من العقود السارية والعروض المعتمدة اللي ما صار منها عقد';
   } else if (RCUR === 'p_customer') {
-    if (!cf) { $('#rptout').innerHTML = '<div class="empty">اختار العميل من القائمة فوق</div>'; RLAST = null; return; }
     const rows = [];
-    RD.contracts.filter(c => cOK(c) && c.val !== 'cancelled').forEach(c => c.lines.forEach(l => rows.push(['عقد ' + c.Title, c.valLabel, l.service, l.desc || '', l.temp || '', l.loc || '', l.uom || '', l.rate, l.state === 'ended' ? 'انتهى ' + (l.to || '') : (l.state === 'upcoming' ? 'من ' + l.from : 'شغّال')])));
-    RD.latest.filter(x => Number(x.CustomerId) === cf).forEach(x => (x.data.lines || []).forEach(l => rows.push(['عرض ' + x.Title + ' v' + x.Version, x.stLabel, l.service, [l.commodity, l.desc].filter(Boolean).join(' · '), l.temp || '', l.area || '', l.uom || '', l.rate, ''])));
+    RD.contracts.filter(c => cOK(c) && c.val !== 'cancelled').forEach(c => c.lines.forEach(l => rows.push([c.Customer, 'عقد ' + c.Title, c.valLabel, l.service, l.desc || '', l.temp || '', l.loc || '', l.uom || '', l.rate, ['ended', 'cancelled'].indexOf(c.val) >= 0 ? 'انتهى مع العقد' : l.state === 'ended' ? 'انتهى ' + (l.to || '') : (l.state === 'upcoming' ? 'من ' + l.from : 'شغّال')])));
+    RD.latest.filter(x => !cf || Number(x.CustomerId) === cf).forEach(x => (x.data.lines || []).forEach(l => rows.push([x.Customer, 'عرض ' + x.Title + ' v' + x.Version, x.stLabel, l.service, [l.commodity, l.desc].filter(Boolean).join(' · '), l.temp || '', l.area || '', l.uom || '', l.rate, ''])));
     const c0 = RD.customers.find(c => c.id === cf);
-    r.title = 'أسعار عميل: ' + (c0 ? c0.Title : ''); r.columns = ['المصدر', 'الحالة', 'الخدمة', 'الوصف', 'الحرارة', 'الموقع', 'الوحدة', 'السعر', 'السطر']; r.rows = rows;
+    rows.sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'ar') || String(a[1]).localeCompare(String(b[1])));
+    r.title = c0 ? 'أسعار عميل: ' + c0.Title : 'أسعار العملاء'; r.columns = ['العميل', 'المصدر', 'الحالة', 'الخدمة', 'الوصف', 'الحرارة', 'الموقع', 'الوحدة', 'السعر', 'السطر']; r.rows = rows;
   } else if (RCUR === 'p_minins') {
     const L = RD.contracts.filter(c => cOK(c) && live(c));
     r.title = 'الحد الأدنى للفوترة والتأمين'; r.columns = ['رقم العقد', 'العميل', 'الحد الأدنى للفوترة', 'التأمين', 'النسبة السنوية %', 'الحد الأدنى للتأمين', 'مبلغ مقطوع'];
@@ -1109,7 +1134,7 @@ function runRep() {
   RLAST = r;
   $('#rptout').innerHTML = '<div class="rhead"><h2>مونة · ' + esc(r.title) + '</h2>' + r.meta.map(m => '<div><span>' + esc(m[0]) + ':</span> <b>' + esc(m[1]) + '</b></div>').join('') + '</div>' +
     (r.kpis ? '<div class="rkpis">' + r.kpis.map(k => '<div><b>' + esc(k[1]) + '</b><span>' + esc(k[0]) + '</span></div>').join('') + '</div>' : '') +
-    (r.rows.length ? '<div class="tw"><table class="t rtab"><thead><tr>' + r.columns.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' + r.rows.map(row => '<tr>' + row.map(v => '<td>' + esc(typeof v === 'number' && !Number.isInteger(v) ? money(v) : v) + '</td>').join('') + '</tr>').join('') + '</tbody>' + (r.totals ? '<tfoot><tr>' + r.totals.map(t => '<td>' + esc(t) + '</td>').join('') + '</tr></tfoot>' : '') + '</table></div>' : '<div class="empty">ما في بيانات بهالفترة أو الفلتر</div>') +
+    (r.rows.length ? '<div class="tw"><table class="t rtab"><thead><tr>' + r.columns.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' + r.rows.map(row => '<tr' + (r.rowCls && r.rowCls(row) ? ' class="' + r.rowCls(row) + '"' : '') + '>' + row.map((v, i) => '<td>' + esc(typeof v === 'number' && (/^(السعر|الفرق)/.test(r.columns[i]) || (!Number.isInteger(v) && String(r.columns[i]).indexOf('%') < 0)) ? money(v) : (typeof v === 'number' && String(r.columns[i]).indexOf('%') >= 0 && v > 0 ? '+' + v : v)) + '</td>').join('') + '</tr>').join('') + '</tbody>' + (r.totals ? '<tfoot><tr>' + r.totals.map(t => '<td>' + esc(t) + '</td>').join('') + '</tr></tfoot>' : '') + '</table></div>' : '<div class="empty">ما في بيانات بهالفترة أو الفلتر</div>') +
     (r.note ? '<div class="sub" style="margin-top:8px">' + esc(r.note) + '</div>' : '');
 }
 
