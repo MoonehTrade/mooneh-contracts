@@ -658,6 +658,19 @@
     };
   }
 
+  // ===================== التقارير =====================
+  async function reportsData(withLog) {
+    await settings();
+    const [qsAll, cs, cust] = await Promise.all([items('quotes').then(a => a.map(decorate)), listContracts(), customers()]);
+    const qById = {}; qsAll.forEach(x => qById[x.id] = x);
+    cs.forEach(c => { if (!c.lines && c.QuoteId && qById[c.QuoteId]) { c.lines = quoteLinesForContract(qById[c.QuoteId]); c.lines.forEach(l => lineState(l, c)); if (!c.insurance && qById[c.QuoteId].data.insurance) c.insurance = qById[c.QuoteId].data.insurance; }
+      if (!c.MinBilling && c.QuoteId && qById[c.QuoteId]) c.MinBilling = qById[c.QuoteId].MinBilling; c.lines = c.lines || []; });
+    cs.forEach(c => { c.ren = renewalOf(c, cs); });
+    let lg = [];
+    if (withLog && user && (user.role === 'admin' || user.role === 'gm')) lg = (await items('log')).sort((a, b) => ms(b.Time) - ms(a.Time));
+    return { quotes: qsAll, latest: latestOnly(qsAll), contracts: cs, customers: cust, log: lg, canLog: !!(user && (user.role === 'admin' || user.role === 'gm')), priceChange: priceChange };
+  }
+
   // ===================== الإعدادات =====================
   async function getAdmin() {
     need([]);
@@ -741,6 +754,6 @@
     init, signOut, user: () => user, ROLES, STATUS, CSTATUS, dmy, parseDmy, can: () => ({ write: can.write(), settings: can.settings() }),
     home, listQuotes, prepareUpload, saveQuote, updateDraft, submitQuote, getQuote, decide, markSent, clientReply, pendingApprovals,
     customers, getCustomer, saveCustomer, attachCustomer, listContracts, createContract, getContract, updateContract, attachContract,
-    suggestions, saveLists, LIST_KINDS, getAdmin, saveSettings, saveUser, deleteUser, saveTerm, deleteTerm, recentLog, setupLists, delegation
+    reportsData, suggestions, saveLists, LIST_KINDS, getAdmin, saveSettings, saveUser, deleteUser, saveTerm, deleteTerm, recentLog, setupLists, delegation
   };
 })();
