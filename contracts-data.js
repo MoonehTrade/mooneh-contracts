@@ -459,8 +459,9 @@
     if ((c.Status === 'active' || c.Status === 'draft') && !c.open && c.End) { const left = (ms(c.End) - Date.now()) / DAY; c.daysLeft = Math.ceil(left); c.totalDays = Math.max(1, Math.round((ms(c.End) - ms(c.Start)) / DAY));
       if (c.Status === 'active') { if (left < -0.5) c.st = 'ended'; else if (left <= days) c.st = 'ending'; } }
     if (c.Status === 'ended' && c.End) c.daysLeft = Math.ceil((ms(c.End) - Date.now()) / DAY);
-    c.signed = !!c.SignedUrl;
-    c.sig = c.signed ? 'موقّع' : (c.Status === 'draft' ? 'بانتظار التوقيع' : 'غير موقّع');
+    // الحالة اللي بتختارها هي الأساس: «بانتظار التوقيع» = غير موقّع، وغيرها موقّع (حتى لو النسخة لسا ما انرفعت)
+    c.signed = !!c.SignedUrl || c.Status !== 'draft'; c.noFile = c.signed && !c.SignedUrl;
+    c.sig = c.signed ? 'موقّع' : 'بانتظار التوقيع';
     // جزء السريان
     if (c.Status === 'cancelled') c.val = 'cancelled'; else if (c.Status === 'ended' || c.st === 'ended') c.val = 'ended'; else if (c.open) c.val = 'open'; else if (c.st === 'ending' || (c.daysLeft != null && c.daysLeft <= days && c.daysLeft >= 0)) c.val = 'ending'; else c.val = 'active';
     c.valLabel = { active: 'ساري', ending: 'قريب الانتهاء', open: 'مفتوح', ended: 'منتهي', cancelled: 'ملغي' }[c.val];
@@ -616,7 +617,7 @@
       if (c.ren) return;
       if (c.st === 'ending') alerts.push({ lvl: 'amber', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') بيخلص بعد ' + c.daysLeft + ' يوم، وقت التفاوض على التجديد' });
       if (c.st === 'ended' && c.Status === 'active') alerts.push({ lvl: 'red', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') انتهى بتاريخ ' + dmy(c.End) + ' وما تجدّد' });
-      if (!c.signed && (c.Status === 'draft' || c.Status === 'active') && now - ms(c.Created) > 7 * DAY) alerts.push({ lvl: 'amber', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') لسا ما انرفعت نسخته الموقّعة' });
+      if (!c.signed && now - ms(c.Created) > 7 * DAY) alerts.push({ lvl: 'amber', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') لسا ما انرفعت نسخته الموقّعة' });
     });
     const live = cs.filter(c => ['active', 'ending', 'open'].indexOf(c.val) >= 0 && c.Status !== 'cancelled');
     const ending = live.filter(c => c.val === 'ending' && !c.ren).sort((a, b) => a.daysLeft - b.daysLeft);
