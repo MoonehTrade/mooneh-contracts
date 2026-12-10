@@ -13,7 +13,7 @@
 
   const ROLES = { sales: 'المبيعات', gm: 'المدير العام', delegate: 'المفوّض', finance: 'المالية', ops: 'العمليات', admin: 'مسؤول النظام' };
   const STATUS = { draft: 'مسودة', pending: 'بانتظار الموافقة', approved: 'معتمد', rejected: 'مرفوض', sent: 'عند العميل', accepted: 'وافق العميل', declined: 'رفض العميل', superseded: 'نسخة قديمة', expired: 'انتهت صلاحيته' };
-  const CSTATUS = { draft: 'بانتظار التوقيع', active: 'ساري', ending: 'بيخلص قريب', ended: 'منتهي', renewed: 'تجدّد' };
+  const CSTATUS = { draft: 'بانتظار التوقيع', active: 'ساري', ending: 'بيخلص قريب', ended: 'منتهي', cancelled: 'ملغي', renewed: 'تجدّد' };
 
   const LISTS = {
     users: { name: 'CtUsers', cols: [['Role', 'text', 0], ['FullName', 'text', 0]] },
@@ -27,7 +27,8 @@
       ['ReplyNote', 'text', 0], ['FileUrl', 'text', 0], ['ContractId', 'number', 0]] },
     contracts: { name: 'CtContracts', cols: [
       ['CustomerId', 'number', 1], ['Customer', 'text', 0], ['QuoteId', 'number', 0], ['QuoteRef', 'text', 0], ['Start', 'dateTime', 0],
-      ['End', 'dateTime', 1], ['Status', 'text', 1], ['SignedUrl', 'text', 0], ['Notes', 'note', 0], ['RenewedBy', 'number', 0], ['CreatedBy', 'text', 0]] },
+      ['End', 'dateTime', 1], ['Status', 'text', 1], ['SignedUrl', 'text', 0], ['Notes', 'note', 0], ['RenewedBy', 'number', 0], ['CreatedBy', 'text', 0],
+      ['Open', 'text', 0], ['Lines', 'note', 0], ['Insurance', 'note', 0], ['Legacy', 'text', 0]] },
     terms: { name: 'CtTerms', cols: [['Key', 'text', 0], ['En', 'note', 0], ['Ar', 'note', 0]] },
     log: { name: 'CtLog', cols: [['By', 'text', 0], ['Time', 'dateTime', 1], ['RefType', 'text', 0], ['RefId', 'number', 0], ['Details', 'note', 0]] }
   };
@@ -57,6 +58,16 @@
   const normKey = s => String(s || '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim();
   const normName = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\b(est|establishment|co|company|ltd|llc|مؤسسة|شركة)\b/g, ' ').replace(/\s+/g, ' ').trim();
   const lineKey = l => normKey((l.activity || '') + '|' + (l.service || '') + '|' + (l.desc || '') + '|' + (l.commodity || '') + '|' + (l.temp || '') + '|' + (l.period || '') + '|' + (l.uom || ''));
+
+  // التأمين: rate = النسبة السنوية (0.003 = 0.3%)، min = الحد الأدنى بالشهر، fixed = مبلغ مقطوع بالشهر
+  function normIns(i) {
+    if (!i) return null;
+    const n = v => (v === '' || v == null || !isFinite(Number(v))) ? null : Number(v);
+    const o = { rate: n(i.rate), min: n(i.min), fixed: n(i.fixed) };
+    if (o.rate == null) o.rate = 0.003; if (o.min == null) o.min = 100;
+    if (o.rate < 0 || o.rate > 0.2) throw new Error('نسبة التأمين غير منطقية. اكتبها كنسبة مئوية مثل 0.3');
+    return o;
+  }
 
   // ===================== تسجيل الدخول و Graph =====================
   let msalApp = null, account = null, user = null, siteId = null, driveId = null, setCache = null;
@@ -323,7 +334,7 @@
     return {
       ref: ref, version: version, replaceId: replaceId, customer: parsed.header.customer, customerId: cust ? cust.id : 0, customerMatched: !!cust, customerName: cust ? cust.Title : '',
       qdate: dmy(qd), validDays: vd || 15, start: parsed.header.start || '', period: (new Set(lines.map(l => l.period).filter(Boolean)).size === 1 ? lines.map(l => l.period).filter(Boolean)[0] : ''),
-      minBilling: (lines.map(l => l.minBilling).filter(Boolean)[0]) || '', template: parsed.template, lines: lines, insurance: parsed.insurance ? { rate: parsed.insurance.rate, uom: parsed.insurance.uom } : null,
+      minBilling: (lines.map(l => l.minBilling).filter(Boolean)[0]) || '', template: parsed.template, lines: lines, insurance: parsed.insurance ? { rate: parsed.insurance.rate != null ? parsed.insurance.rate : 0.003, min: 100, fixed: null, fromFile: true } : null,
       terms: terms, fixes: parsed.fixes || [], warnings: parsed.warnings || [],
       prev: prev ? { id: prev.id, version: prev.Version, status: prev.stLabel, date: dmy(prev.DecidedAt || prev.QDate) } : null, cmp: { changed: cmp.changed, added: cmp.added, removed: cmp.removed },
       openVersion: open.length ? { id: open[0].id, version: open[0].Version, status: open[0].stLabel } : null
@@ -344,7 +355,7 @@
       else { const c = await create('customers', { Title: custName }); custId = c.id; await log('إضافة عميل من عرض سعر', 'customer', c.id, custName); }
     }
     const qd = parseDmy(d.qdate) || new Date(); const vd = Number(d.validDays) || 15;
-    const data = { template: d.template, lines: d.lines.map(l => { const o = Object.assign({}, l); delete o.old; delete o.isNew; return o; }), insurance: d.insurance || null, terms: d.terms.map(t => ({ raw: t.raw || '', en: t.en, ar: t.ar, known: !!t.known })), fixes: d.fixes || [] };
+    const data = { template: d.template, lines: d.lines.map(l => { const o = Object.assign({}, l); delete o.old; delete o.isNew; return o; }), insurance: normIns(d.insurance), terms: d.terms.map(t => ({ raw: t.raw || '', en: t.en, ar: t.ar, known: !!t.known })), fixes: d.fixes || [] };
     const f = {
       Title: txt(d.ref, 40), Version: Number(d.version) || 1, CustomerId: custId, Customer: custName, QDate: iso(qd), ValidUntil: iso(qd.getTime() + vd * DAY),
       StartDate: parseDmy(d.start) ? iso(parseDmy(d.start)) : null, Period: txt(d.period, 80), MinBilling: txt(d.minBilling, 120), Data: JSON.stringify(data)
@@ -439,8 +450,10 @@
   // ===================== العقود =====================
   function cDecorate(c) {
     const s = setCache || {}; const days = Number(s['تنبيه نهاية العقد (يوم)'] || 30);
-    c.st = c.Status;
-    if (c.Status === 'active') { const left = (ms(c.End) - Date.now()) / DAY; if (left < -0.5) c.st = 'ended'; else if (left <= days) c.st = 'ending'; c.daysLeft = Math.ceil(left); }
+    c.st = c.Status; c.open = c.Open === 'Y' && c.Status !== 'ended' && c.Status !== 'cancelled';
+    try { c.lines = JSON.parse(c.Lines || 'null'); } catch (e) { c.lines = null; }
+    try { c.insurance = JSON.parse(c.Insurance || 'null'); } catch (e) { c.insurance = null; }
+    if (c.Status === 'active' && !c.open) { const left = (ms(c.End) - Date.now()) / DAY; if (left < -0.5) c.st = 'ended'; else if (left <= days) c.st = 'ending'; c.daysLeft = Math.ceil(left); }
     c.stLabel = CSTATUS[c.st] || c.st; return c;
   }
   async function listContracts() { await settings(); return (await items('contracts')).map(cDecorate).sort((a, b) => String(b.Title).localeCompare(String(a.Title))); }
@@ -449,18 +462,36 @@
     const n = (await items('contracts')).map(c => String(c.Title || '')).filter(t => t.indexOf(pre) === 0).map(t => Number(t.slice(pre.length)) || 0);
     return pre + ('00' + ((n.length ? Math.max.apply(null, n) : 0) + 1)).slice(-3);
   }
+  function cleanLines(lines) {
+    return (lines || []).map(l => ({ service: txt(l.service, 120), desc: txt(l.desc, 300), uom: txt(l.uom, 60), rate: l.rate === '' || l.rate == null ? null : Number(String(l.rate).replace(/[^\d.]/g, '')) }))
+      .filter(l => l.service || l.rate != null);
+  }
   async function createContract(d) {
     need(['sales', 'delegate']);
-    const s = parseDmy(d.start), e = parseDmy(d.end);
-    if (!s || !e) throw new Error('تاريخ البداية والنهاية مطلوبين.');
-    if (e <= s) throw new Error('تاريخ النهاية لازم يكون بعد البداية.');
+    const s = parseDmy(d.start), open = !!d.open, e = open ? null : parseDmy(d.end);
+    if (!s) throw new Error('تاريخ البداية مطلوب.');
+    if (!open && !e) throw new Error('حط تاريخ النهاية، أو علّم «مفتوح».');
+    if (e && e <= s) throw new Error('تاريخ النهاية لازم يكون بعد البداية.');
     let qt = null; if (d.quoteId) { qt = await item('quotes', d.quoteId); if (!qt || qt.Status !== 'accepted') throw new Error('العرض لازم يكون العميل موافق عليه.'); }
-    const custId = qt ? qt.CustomerId : Number(d.customerId); const cust = await item('customers', custId); if (!cust) throw new Error('اختار العميل.');
+    let custId = qt ? qt.CustomerId : Number(d.customerId) || 0, cust = null;
+    if (custId) cust = await item('customers', custId);
+    if (!cust && d.customerName) {
+      cust = await matchCustomer(d.customerName);
+      if (!cust) { cust = await create('customers', { Title: txt(d.customerName, 200) }); await log('إضافة عميل من عقد قديم', 'customer', cust.id, cust.Title); }
+    }
+    if (!cust) throw new Error('اختار العميل أو اكتب اسمه.');
+    const status = d.status || 'draft';
+    if (!CSTATUS[status] || status === 'ending' || status === 'renewed') throw new Error('حالة العقد غير صحيحة.');
+    const lines = d.legacy ? cleanLines(d.lines) : null;
+    if (d.legacy) { if (!lines.length) throw new Error('ضيف خدمة وسعر واحد على الأقل.'); lines.forEach((l, k) => { if (l.rate == null || !isFinite(l.rate)) throw new Error('السطر ' + (k + 1) + ' بدون سعر صحيح.'); }); }
     const no = await nextContractNo(s.getFullYear());
-    const c = await create('contracts', { Title: no, CustomerId: custId, Customer: cust.Title, QuoteId: qt ? qt.id : 0, QuoteRef: qt ? qt.Title + ' v' + qt.Version : txt(d.quoteRef, 40), Start: iso(s), End: iso(e), Status: 'draft', Notes: String(d.notes || '').slice(0, 4000), CreatedBy: user.email });
+    const f = { Title: no, CustomerId: cust.id, Customer: cust.Title, QuoteId: qt ? qt.id : 0, QuoteRef: qt ? qt.Title + ' v' + qt.Version : txt(d.quoteRef, 40), Start: iso(s), End: e ? iso(e) : null,
+      Status: status, Notes: String(d.notes || '').slice(0, 4000), CreatedBy: user.email, Open: open ? 'Y' : '' };
+    if (d.legacy) { f.Legacy = 'Y'; f.Lines = JSON.stringify(lines); f.Insurance = d.insurance ? JSON.stringify(normIns(d.insurance)) : ''; }
+    const c = await create('contracts', f);
     if (qt) await update('quotes', qt.id, { ContractId: c.id });
     if (d.renews) { await update('contracts', d.renews, { RenewedBy: c.id }); }
-    await log('إنشاء عقد ' + no, 'contract', c.id, cust.Title);
+    await log((d.legacy ? 'إضافة عقد قديم ' : 'إنشاء عقد ') + no + ' (' + CSTATUS[status] + ')', 'contract', c.id, cust.Title);
     return c.id;
   }
   async function getContract(id) {
@@ -475,15 +506,22 @@
   async function updateContract(id, d) {
     need(['sales', 'delegate']);
     const f = {}; if (d.start) { const s = parseDmy(d.start); if (!s) throw new Error('تاريخ البداية غير صحيح.'); f.Start = iso(s); }
-    if (d.end) { const e = parseDmy(d.end); if (!e) throw new Error('تاريخ النهاية غير صحيح.'); f.End = iso(e); }
+    if (d.open === true) { f.Open = 'Y'; f.End = null; }
+    else if (d.end) { const e = parseDmy(d.end); if (!e) throw new Error('تاريخ النهاية غير صحيح.'); f.End = iso(e); if (d.open === false) f.Open = ''; }
+    else if (d.open === false) throw new Error('حط تاريخ النهاية، أو علّم «مفتوح».');
+    if (d.status) { if (!CSTATUS[d.status] || d.status === 'ending' || d.status === 'renewed') throw new Error('حالة العقد غير صحيحة.'); f.Status = d.status;
+      if (d.status === 'ended' && d.open !== false) { const cur = await item('contracts', id); if (cur.Open === 'Y') { f.End = iso(parseDmy(d.endedOn) || new Date()); } } }
     if (d.notes != null) f.Notes = String(d.notes).slice(0, 4000);
+    if (d.lines) { const ls = cleanLines(d.lines); if (!ls.length) throw new Error('ضيف خدمة وسعر واحد على الأقل.'); f.Lines = JSON.stringify(ls); }
+    if (d.insurance !== undefined) f.Insurance = d.insurance ? JSON.stringify(normIns(d.insurance)) : '';
     await update('contracts', id, f); await log('تعديل بيانات العقد', 'contract', id, JSON.stringify(d).slice(0, 300));
   }
-  async function attachContract(id, file, signed) {
+  async function attachContract(id, file, signed, keepStatus) {
     need(['sales', 'delegate']);
     const c = await item('contracts', id);
     const up = await uploadFile([c.Customer, 'العقود', c.Title], file, (signed ? 'موقّع - ' : '') + file.name);
-    if (signed) { await update('contracts', id, { Status: 'active', SignedUrl: up.url }); await log('رفع العقد الموقّع، وصار العقد ساري', 'contract', id, up.name); }
+    if (signed && keepStatus) { await update('contracts', id, { SignedUrl: up.url }); await log('رفع نسخة العقد الموقّع', 'contract', id, up.name); }
+    else if (signed) { await update('contracts', id, { Status: 'active', SignedUrl: up.url }); await log('رفع العقد الموقّع، وصار العقد ساري', 'contract', id, up.name); }
     else await log('إرفاق ملف بالعقد', 'contract', id, up.name);
     return up;
   }
@@ -491,6 +529,13 @@
     need(['sales', 'delegate']);
     const c = await item('customers', id); const up = await uploadFile([c.Title, 'مرفقات'], file);
     await log('إرفاق ملف للعميل', 'customer', id, up.name); return up;
+  }
+
+  async function suggestions() {
+    const sv = new Set(['Storage', 'Storage / Pallet', 'Storage / Room', 'Handling - In', 'Handling - Out', 'Overtime Work (Regular)', 'Overtime Work (Holidays)', 'Order Processing', 'Urgent Orders', 'Urgent Shipment', 'Segregation (If Required)']);
+    const um = new Set(['Pallet', 'Pallet / Day', 'Pallet / Month', 'Room / Month', 'Carton', 'Piece', 'Hour', 'Order', 'Shipment', '40 ft Container', '20 ft Container', 'CBM']);
+    try { (await items('quotes')).forEach(x => { try { (JSON.parse(x.Data || '{}').lines || []).forEach(l => { if (l.service) sv.add(l.service); if (l.uom) um.add(l.uom); }); } catch (e) {} }); } catch (e) {}
+    return { services: [...sv].sort(), uoms: [...um].sort() };
   }
 
   // ===================== الرئيسية والتنبيهات =====================
@@ -508,7 +553,7 @@
     cs.forEach(c => {
       if (c.RenewedBy) return;
       if (c.st === 'ending') alerts.push({ lvl: 'amber', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') بيخلص بعد ' + c.daysLeft + ' يوم، وقت التفاوض على التجديد' });
-      if (c.st === 'ended') alerts.push({ lvl: 'red', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') انتهى بتاريخ ' + dmy(c.End) + ' وما تجدّد' });
+      if (c.st === 'ended' && c.Status === 'active') alerts.push({ lvl: 'red', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') انتهى بتاريخ ' + dmy(c.End) + ' وما تجدّد' });
       if (c.Status === 'draft' && now - ms(c.Created) > 7 * DAY) alerts.push({ lvl: 'amber', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') لسا ما انرفعت نسخته الموقّعة' });
     });
     const d = await delegation();
@@ -603,6 +648,6 @@
     init, signOut, user: () => user, ROLES, STATUS, CSTATUS, dmy, parseDmy, can: () => ({ write: can.write(), settings: can.settings() }),
     home, listQuotes, prepareUpload, saveQuote, updateDraft, submitQuote, getQuote, decide, markSent, clientReply, pendingApprovals,
     customers, getCustomer, saveCustomer, attachCustomer, listContracts, createContract, getContract, updateContract, attachContract,
-    getAdmin, saveSettings, saveUser, deleteUser, saveTerm, deleteTerm, recentLog, setupLists, delegation
+    suggestions, getAdmin, saveSettings, saveUser, deleteUser, saveTerm, deleteTerm, recentLog, setupLists, delegation
   };
 })();
