@@ -463,7 +463,7 @@
     return pre + ('00' + ((n.length ? Math.max.apply(null, n) : 0) + 1)).slice(-3);
   }
   function cleanLines(lines) {
-    return (lines || []).map(l => ({ service: txt(l.service, 120), desc: txt(l.desc, 300), uom: txt(l.uom, 60), rate: l.rate === '' || l.rate == null ? null : Number(String(l.rate).replace(/[^\d.]/g, '')) }))
+    return (lines || []).map(l => ({ service: txt(l.service, 120), desc: txt(l.desc, 300), temp: txt(l.temp, 60), loc: txt(l.loc, 80), uom: txt(l.uom, 60), rate: l.rate === '' || l.rate == null ? null : Number(String(l.rate).replace(/[^\d.]/g, '')) }))
       .filter(l => l.service || l.rate != null);
   }
   async function createContract(d) {

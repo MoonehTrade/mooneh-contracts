@@ -143,10 +143,10 @@ table.lines{width:100%;border-collapse:collapse;font-size:13px;direction:ltr}
 <input type="file" id="filepick" accept="application/pdf" hidden>
 <input type="file" id="anypick" hidden>
 
-<script src="config.js?v=4"></script>
+<script src="config.js?v=5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.39.0/lib/msal-browser.min.js"></script>
-<script src="sap-parse.js?v=4"></script>
-<script src="contracts-data.js?v=4"></script>
+<script src="sap-parse.js?v=5"></script>
+<script src="contracts-data.js?v=5"></script>
 <script>
 (function () {
 'use strict';
@@ -530,7 +530,7 @@ async function vContract(id) {
     '<div class="card"><h3>الإجراءات</h3><div class="row">' + (g.canEdit ? '<button class="btn g" id="c_sign">⬆ رفع العقد الموقّع</button><button class="btn" id="c_att">📎 إرفاق ملف</button><button class="btn" id="c_ed">✎ تعديل</button>' + (!c.RenewedBy && c.Status === 'active' ? '<button class="btn p" id="c_ren">↻ تجديد</button>' : '') : '') + '<button class="btn" disabled title="بيجهز لما يوصل قالب Word">📝 إنشاء ملف Word (قريباً)</button></div></div>' +
     '<div class="two side"><div><div class="card"><h3>البيانات</h3><div class="grid4"><div class="f"><label>البداية</label><div class="ro">' + D.dmy(c.Start) + '</div></div><div class="f"><label>النهاية</label><div class="ro">' + (c.open ? 'مفتوح · لحد مغادرة العميل' : D.dmy(c.End)) + '</div></div><div class="f"><label>العرض</label><div class="ro ltr" style="text-align:right">' + esc(c.QuoteRef || '—') + '</div></div><div class="f"><label>العقد الموقّع</label><div class="ro">' + (c.SignedUrl ? '<a href="' + esc(c.SignedUrl) + '" target="_blank">فتح</a>' : '—') + '</div></div></div>' + (c.Notes ? '<div class="sub" style="margin-top:10px">' + esc(c.Notes) + '</div>' : '') + '</div>' +
     (q ? '<div class="card"><h3>الأسعار (من العرض ' + esc(q.Title) + ' v' + q.Version + ')</h3><div style="overflow:auto" dir="ltr">' + linesEditor(q.data.lines || [], false) + '</div>' + (q.data.insurance ? '<div class="ins"><span class="badge b-blue">التأمين</span><span class="ltr">' + esc(insText(q.data.insurance)) + '</span></div>' : '') + '</div>' : '') +
-    (c.lines ? '<div class="card"><h3>الخدمات والأسعار</h3><div style="overflow:auto" dir="ltr"><table class="lines"><thead><tr><th style="width:30px">#</th><th>Service</th><th>Description</th><th>UOM</th><th>Unit Rate (JOD)</th></tr></thead><tbody>' + c.lines.map((l, k) => '<tr><td>' + (k + 1) + '</td><td>' + esc(l.service) + '</td><td>' + esc(l.desc) + '</td><td>' + esc(l.uom) + '</td><td><b>' + money(l.rate) + '</b></td></tr>').join('') + '</tbody></table></div><div class="ins"><span class="badge b-blue">التأمين</span><span class="ltr">' + (c.insurance ? esc(insText(c.insurance)) : '<span dir="rtl">غير مشمول</span>') + '</span></div></div>' : '') +
+    (c.lines ? '<div class="card"><h3>الخدمات والأسعار</h3><div style="overflow:auto" dir="ltr"><table class="lines"><thead><tr><th style="width:30px">#</th><th>Service</th><th>Description</th><th>Temp</th><th>Storage Location</th><th>UOM</th><th>Unit Rate (JOD)</th></tr></thead><tbody>' + c.lines.map((l, k) => '<tr><td>' + (k + 1) + '</td><td>' + esc(l.service) + '</td><td>' + esc(l.desc) + '</td><td>' + esc(l.temp || '') + '</td><td>' + esc(l.loc || '') + '</td><td>' + esc(l.uom) + '</td><td><b>' + money(l.rate) + '</b></td></tr>').join('') + '</tbody></table></div><div class="ins"><span class="badge b-blue">التأمين</span><span class="ltr">' + (c.insurance ? esc(insText(c.insurance)) : '<span dir="rtl">غير مشمول</span>') + '</span></div></div>' : '') +
     '</div><div><div class="card files"><h3>الملفات</h3>' + (g.files.length ? g.files.map(f => '<a href="' + esc(f.url) + '" target="_blank">📄 ' + esc(f.name) + '</a>').join('') : '<div class="sub">ما في ملفات</div>') + '</div>' +
     '<div class="card"><h3>السجل</h3><ul class="tl">' + g.log.map(l => '<li><b>' + esc(l.Title) + '</b><br><span>' + esc(String(l.By || '').replace(/\s*<.*>/, '')) + ' · ' + D.dmy(l.Time) + '</span></li>').join('') + '</ul></div></div></div>';
   if ($('#c_doc')) $('#c_doc').onclick = () => showDoc(q);
@@ -558,7 +558,7 @@ async function vNewContract() {
   const pre = NEWC || {}; NEWC = null;
   const ed = pre.edit, rn = pre.renew, src = ed || rn;
   const [custs, sug] = await Promise.all([D.customers(), D.suggestions()]);
-  const st = { lines: src && src.lines ? src.lines.map(l => Object.assign({}, l)) : [{ service: '', desc: '', uom: '', rate: '' }], ins: src ? src.insurance : { rate: 0.003, min: 100, fixed: null } };
+  const st = { lines: src && src.lines ? src.lines.map(l => Object.assign({}, l)) : [{ service: '', desc: '', temp: '', loc: '', uom: '', rate: '' }], ins: src ? src.insurance : { rate: 0.003, min: 100, fixed: null } };
   const iso = d => d ? new Date(d).toISOString().slice(0, 10) : '';
   let start = ed ? iso(ed.Start) : '', end = ed && !ed.open ? iso(ed.End) : '', open = ed ? ed.open : false;
   if (rn) { if (rn.End) { const s = new Date(rn.End); s.setDate(s.getDate() + 1); start = iso(s); const e = new Date(s); e.setFullYear(e.getFullYear() + 1); e.setDate(e.getDate() - 1); end = iso(e); } open = rn.open; }
@@ -572,13 +572,14 @@ async function vNewContract() {
     '<div class="f"><label>رقم العرض المرجعي (اختياري)</label><input id="n_q" class="ltr" style="text-align:right" value="' + esc(F.q) + '"></div></div>' +
     '<div class="f" style="margin-top:14px"><label>حالة العقد</label>' + statusPick(F.st) + '<small>بتختارها إنت · ورفع العقد الموقّع ما بيغيّرها</small></div>' +
     insEditor(st.ins, 'n_ins_') + '</div>' +
-    '<div class="card"><h3>الخدمات والأسعار<span class="sp" style="flex:1"></span><button class="btn sm" id="n_paste">📋 لصق من Excel</button><button class="btn sm" id="n_add">+ سطر</button></h3><div style="overflow:auto" dir="ltr"><table class="lines"><thead><tr><th style="width:30px">#</th><th>Service</th><th>Description</th><th>UOM</th><th style="width:130px">Unit Rate (JOD)</th><th style="width:30px"></th></tr></thead><tbody>' +
-    st.lines.map((l, i) => '<tr><td>' + (i + 1) + '</td><td><input data-n="' + i + '" data-k="service" list="dl_s" value="' + esc(l.service) + '" placeholder="الخدمة…"></td><td><input data-n="' + i + '" data-k="desc" value="' + esc(l.desc) + '"></td><td><input data-n="' + i + '" data-k="uom" list="dl_u" value="' + esc(l.uom) + '"></td><td><input class="num" data-n="' + i + '" data-k="rate" inputmode="decimal" value="' + esc(l.rate == null ? '' : l.rate) + '"></td><td><button class="btn sm r" data-ndel="' + i + '">✕</button></td></tr>').join('') +
-    '</tbody></table></div><div class="sub" style="margin-top:8px">الخدمة والوحدة بتقترح من القائمة وانت بتكتب</div></div>' +
+    '<datalist id="dl_t"><option value="Ambient"><option value="Dry"><option value="15-25 °C"><option value="2-8 °C (Chilled)"><option value="Frozen"></datalist>' +
+    '<div class="card"><h3>الخدمات والأسعار<span class="sp" style="flex:1"></span><button class="btn sm" id="n_paste">📋 لصق من Excel</button><button class="btn sm" id="n_add">+ سطر</button></h3><div style="overflow:auto" dir="ltr"><table class="lines" style="table-layout:fixed;min-width:820px"><thead><tr><th style="width:30px">#</th><th>Service</th><th>Description</th><th style="width:120px">Temp</th><th style="width:140px">Storage Location</th><th style="width:140px">UOM</th><th style="width:110px">Unit Rate (JOD)</th><th style="width:40px"></th></tr></thead><tbody>' +
+    st.lines.map((l, i) => '<tr><td>' + (i + 1) + '</td><td><input data-n="' + i + '" data-k="service" list="dl_s" value="' + esc(l.service) + '" placeholder="الخدمة…"></td><td><input data-n="' + i + '" data-k="desc" value="' + esc(l.desc) + '"></td><td><input data-n="' + i + '" data-k="temp" list="dl_t" value="' + esc(l.temp || '') + '"></td><td><input data-n="' + i + '" data-k="loc" value="' + esc(l.loc || '') + '"></td><td><input data-n="' + i + '" data-k="uom" list="dl_u" value="' + esc(l.uom) + '"></td><td><input class="num" data-n="' + i + '" data-k="rate" inputmode="decimal" value="' + esc(l.rate == null ? '' : l.rate) + '"></td><td><button class="btn sm r" data-ndel="' + i + '">✕</button></td></tr>').join('') +
+    '</tbody></table></div><div class="sub" style="margin-top:8px">الخدمة والوحدة والحرارة بتقترح من القائمة وانت بتكتب · الحرارة وموقع التخزين اختياريين</div></div>' +
     '<div class="row"><button class="btn g" id="n_save">' + (ed ? 'حفظ التعديل' : 'حفظ العقد') + '</button>' + (ed ? '' : '<button class="btn" id="n_save2">حفظ وإضافة عقد ثاني</button>') + '<button class="btn r" id="n_x">إلغاء</button></div></div>' +
     '<div>' + (ed ? '' : '<div class="card"><h3>العقد الموقّع</h3><div class="drop" id="n_drop" style="padding:18px"><div class="ic">⬆</div><div style="font-weight:700">ارفع نسخة العقد (PDF أو صورة)</div><div style="font-size:12px;color:var(--mut)" id="n_fn">اختياري · بينحفظ على بطاقة العقد</div></div></div>') +
     '<div class="card"><h3>ملاحظات</h3><textarea class="inp" id="n_notes" rows="3" placeholder="أي ملاحظة على العقد…">' + esc(F.notes) + '</textarea></div>' +
-    '<div class="card"><h3>📋 لصق من Excel</h3><div class="sub" style="margin:0">انسخ الأعمدة من ملف Excel بهاد الترتيب: <b class="ltr">Service · Description · UOM · Rate</b>، والصقها مرة وحدة، وبتنعبّى كل الأسطر.</div></div>' +
+    '<div class="card"><h3>📋 لصق من Excel</h3><div class="sub" style="margin:0">انسخ الأعمدة من ملف Excel بهاد الترتيب: <b class="ltr">Service · Description · Temp · Location · UOM · Rate</b> (أو بـ4 أعمدة بدون الحرارة والموقع)، والصقها مرة وحدة، وبتنعبّى كل الأسطر.</div></div>' +
     '<div class="info">العقود القديمة ما بتمر على موافقة، لأنها موقّعة أصلاً. وبتطلع بقائمة العقود وتنبيهات نهاية العقد زي أي عقد.</div></div></div>';
     bind();
   };
@@ -592,11 +593,11 @@ async function vNewContract() {
     bindStatusPick(); bindIns('n_ins_', () => { collect(); if ($('#n_ins_on').checked && !st.ins) st.ins = { rate: 0.003, min: 100, fixed: null }; draw(); });
     $('#n_open').onchange = left; $('#n_e').oninput = left; $('#n_s').oninput = left; left();
     $('#n_cust').oninput = custInfo; custInfo();
-    $('#n_add').onclick = () => { collect(); st.lines.push({ service: '', desc: '', uom: '', rate: '' }); draw(); };
-    app.querySelectorAll('[data-ndel]').forEach(b => b.onclick = () => { collect(); st.lines.splice(+b.dataset.ndel, 1); if (!st.lines.length) st.lines.push({ service: '', desc: '', uom: '', rate: '' }); draw(); });
-    $('#n_paste').onclick = () => { collect(); modal('<h3>لصق من Excel</h3><div class="sub">الترتيب: Service · Description · UOM · Rate. إذا في 3 أعمدة بس: Service · UOM · Rate.</div><textarea class="inp ltr" id="m_p" rows="8" style="margin-top:10px"></textarea><div class="row" style="margin-top:12px"><button class="btn p" id="m_ok">إضافة الأسطر</button><button class="btn" id="m_x">إلغاء</button></div>'); $('#m_x').onclick = closeModal; $('#m_p').focus();
+    $('#n_add').onclick = () => { collect(); st.lines.push({ service: '', desc: '', temp: '', loc: '', uom: '', rate: '' }); draw(); };
+    app.querySelectorAll('[data-ndel]').forEach(b => b.onclick = () => { collect(); st.lines.splice(+b.dataset.ndel, 1); if (!st.lines.length) st.lines.push({ service: '', desc: '', temp: '', loc: '', uom: '', rate: '' }); draw(); });
+    $('#n_paste').onclick = () => { collect(); modal('<h3>لصق من Excel</h3><div class="sub">الترتيب: <span class="ltr">Service · Description · Temp · Location · UOM · Rate</span>. وبيقبل كمان 4 أعمدة (<span class="ltr">Service · Description · UOM · Rate</span>) أو 3 (<span class="ltr">Service · UOM · Rate</span>).</div><textarea class="inp ltr" id="m_p" rows="8" style="margin-top:10px"></textarea><div class="row" style="margin-top:12px"><button class="btn p" id="m_ok">إضافة الأسطر</button><button class="btn" id="m_x">إلغاء</button></div>'); $('#m_x').onclick = closeModal; $('#m_p').focus();
       $('#m_ok').onclick = () => { const rows = $('#m_p').value.split(/\r?\n/).map(x => x.split('\t').map(y => y.trim())).filter(x => x.some(Boolean)); if (!rows.length) return toast('الصق الأسطر أول', true);
-        const add = rows.map(c => c.length >= 4 ? { service: c[0], desc: c[1], uom: c[2], rate: c[3].replace(/[^\d.]/g, '') } : c.length === 3 ? { service: c[0], desc: '', uom: c[1], rate: c[2].replace(/[^\d.]/g, '') } : { service: c[0], desc: '', uom: '', rate: (c[1] || '').replace(/[^\d.]/g, '') });
+        const num = v => String(v || '').replace(/[^\d.]/g, ''); const add = rows.map(c => c.length >= 6 ? { service: c[0], desc: c[1], temp: c[2], loc: c[3], uom: c[4], rate: num(c[5]) } : c.length >= 4 ? { service: c[0], desc: c[1], uom: c[2], rate: c[3].replace(/[^\d.]/g, '') } : c.length === 3 ? { service: c[0], desc: '', uom: c[1], rate: c[2].replace(/[^\d.]/g, '') } : { service: c[0], desc: '', uom: '', rate: (c[1] || '').replace(/[^\d.]/g, '') });
         st.lines = st.lines.filter(l => l.service || l.rate !== '').concat(add); closeModal(); draw(); toast('انضاف ' + add.length + ' سطر ✓'); }; };
     if ($('#n_drop')) $('#n_drop').onclick = () => pickFile('application/pdf,image/*', f => { file = f; $('#n_fn').textContent = '✓ ' + f.name; });
     $('#n_x').onclick = () => { location.hash = ed ? '#c/' + ed.id : '#contracts'; };
