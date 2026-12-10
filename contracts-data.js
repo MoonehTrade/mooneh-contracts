@@ -28,7 +28,7 @@
     contracts: { name: 'CtContracts', cols: [
       ['CustomerId', 'number', 1], ['Customer', 'text', 0], ['QuoteId', 'number', 0], ['QuoteRef', 'text', 0], ['Start', 'dateTime', 0],
       ['End', 'dateTime', 1], ['Status', 'text', 1], ['SignedUrl', 'text', 0], ['Notes', 'note', 0], ['RenewedBy', 'number', 0], ['CreatedBy', 'text', 0],
-      ['Open', 'text', 0], ['Lines', 'note', 0], ['Insurance', 'note', 0], ['Legacy', 'text', 0]] },
+      ['Open', 'text', 0], ['Lines', 'note', 0], ['Insurance', 'note', 0], ['Legacy', 'text', 0], ['MinBilling', 'text', 0]] },
     terms: { name: 'CtTerms', cols: [['Key', 'text', 0], ['En', 'note', 0], ['Ar', 'note', 0]] },
     log: { name: 'CtLog', cols: [['By', 'text', 0], ['Time', 'dateTime', 1], ['RefType', 'text', 0], ['RefId', 'number', 0], ['Details', 'note', 0]] }
   };
@@ -453,17 +453,36 @@
     c.st = c.Status; c.open = c.Open === 'Y' && c.Status !== 'ended' && c.Status !== 'cancelled';
     try { c.lines = JSON.parse(c.Lines || 'null'); } catch (e) { c.lines = null; }
     try { c.insurance = JSON.parse(c.Insurance || 'null'); } catch (e) { c.insurance = null; }
-    if (c.Status === 'active' && !c.open) { const left = (ms(c.End) - Date.now()) / DAY; if (left < -0.5) c.st = 'ended'; else if (left <= days) c.st = 'ending'; c.daysLeft = Math.ceil(left); }
+    if ((c.Status === 'active' || c.Status === 'draft') && !c.open && c.End) { const left = (ms(c.End) - Date.now()) / DAY; c.daysLeft = Math.ceil(left); c.totalDays = Math.max(1, Math.round((ms(c.End) - ms(c.Start)) / DAY));
+      if (c.Status === 'active') { if (left < -0.5) c.st = 'ended'; else if (left <= days) c.st = 'ending'; } }
+    if (c.Status === 'ended' && c.End) c.daysLeft = Math.ceil((ms(c.End) - Date.now()) / DAY);
+    c.signed = !!c.SignedUrl;
+    c.sig = c.signed ? 'موقّع' : (c.Status === 'draft' ? 'بانتظار التوقيع' : 'غير موقّع');
+    // جزء السريان
+    if (c.Status === 'cancelled') c.val = 'cancelled'; else if (c.Status === 'ended' || c.st === 'ended') c.val = 'ended'; else if (c.open) c.val = 'open'; else if (c.st === 'ending' || (c.daysLeft != null && c.daysLeft <= days && c.daysLeft >= 0)) c.val = 'ending'; else c.val = 'active';
+    c.valLabel = { active: 'ساري', ending: 'قريب الانتهاء', open: 'مفتوح', ended: 'منتهي', cancelled: 'ملغي' }[c.val];
+    if (c.lines) c.lines.forEach(l => lineState(l, c));
     c.stLabel = CSTATUS[c.st] || c.st; return c;
   }
-  async function listContracts() { await settings(); return (await items('contracts')).map(cDecorate).sort((a, b) => String(b.Title).localeCompare(String(a.Title))); }
+  async function listContracts() { await settings(); const cs = (await items('contracts')).map(cDecorate).sort((a, b) => String(b.Title).localeCompare(String(a.Title))); cs.forEach(c => { c.ren = renewalOf(c, cs); }); return cs; }
   async function nextContractNo(year) {
     const pre = 'C-' + year + '-';
     const n = (await items('contracts')).map(c => String(c.Title || '')).filter(t => t.indexOf(pre) === 0).map(t => Number(t.slice(pre.length)) || 0);
     return pre + ('00' + ((n.length ? Math.max.apply(null, n) : 0) + 1)).slice(-3);
   }
+  function lineDate(v) { const d = parseDmy(v); return d ? dmy(d) : ''; }
+  // حالة السطر حسب تاريخه: active / upcoming / ended
+  function lineState(l, c) {
+    const now = Date.now(), f = parseDmy(l.from), t = parseDmy(l.to);
+    l.added = !!(f && c && c.Start && f.getTime() > ms(c.Start) + DAY / 2);
+    if (f && f.getTime() > now + DAY / 2) l.state = 'upcoming'; else if (t && t.getTime() < now - DAY / 2) l.state = 'ended'; else l.state = 'active';
+    return l;
+  }
+  function quoteLinesForContract(q) {
+    try { const d = JSON.parse(q.Data || '{}'); return (d.lines || []).map(l => ({ service: l.service, desc: [l.commodity, l.desc].filter(Boolean).join(' · '), temp: l.temp || '', loc: l.area || '', uom: l.uom, rate: l.rate, from: '', to: '' })); } catch (e) { return []; }
+  }
   function cleanLines(lines) {
-    return (lines || []).map(l => ({ service: txt(l.service, 120), desc: txt(l.desc, 300), temp: txt(l.temp, 60), loc: txt(l.loc, 80), uom: txt(l.uom, 60), rate: l.rate === '' || l.rate == null ? null : Number(String(l.rate).replace(/[^\d.]/g, '')) }))
+    return (lines || []).map(l => ({ service: txt(l.service, 120), desc: txt(l.desc, 300), temp: txt(l.temp, 60), loc: txt(l.loc, 80), uom: txt(l.uom, 60), from: lineDate(l.from), to: lineDate(l.to), rate: l.rate === '' || l.rate == null ? null : Number(String(l.rate).replace(/[^\d.]/g, '')) }))
       .filter(l => l.service || l.rate != null);
   }
   async function createContract(d) {
@@ -483,10 +502,12 @@
     const status = d.status || 'draft';
     if (!CSTATUS[status] || status === 'ending' || status === 'renewed') throw new Error('حالة العقد غير صحيحة.');
     const lines = d.legacy ? cleanLines(d.lines) : null;
+    if (lines) lines.forEach((l, k) => { if (l.from && l.to && parseDmy(l.to) < parseDmy(l.from)) throw new Error('السطر ' + (k + 1) + ': تاريخ النهاية قبل البداية.'); });
     if (d.legacy) { if (!lines.length) throw new Error('ضيف خدمة وسعر واحد على الأقل.'); lines.forEach((l, k) => { if (l.rate == null || !isFinite(l.rate)) throw new Error('السطر ' + (k + 1) + ' بدون سعر صحيح.'); }); }
     const no = await nextContractNo(s.getFullYear());
     const f = { Title: no, CustomerId: cust.id, Customer: cust.Title, QuoteId: qt ? qt.id : 0, QuoteRef: qt ? qt.Title + ' v' + qt.Version : txt(d.quoteRef, 40), Start: iso(s), End: e ? iso(e) : null,
       Status: status, Notes: String(d.notes || '').slice(0, 4000), CreatedBy: user.email, Open: open ? 'Y' : '' };
+    f.MinBilling = txt(d.minBilling, 160);
     if (d.legacy) { f.Legacy = 'Y'; f.Lines = JSON.stringify(lines); f.Insurance = d.insurance ? JSON.stringify(normIns(d.insurance)) : ''; }
     const c = await create('contracts', f);
     if (qt) await update('quotes', qt.id, { ContractId: c.id });
@@ -501,6 +522,8 @@
     const files = await listFiles([c.Customer, 'العقود', c.Title]).catch(() => []);
     const lg = (await items('log', F('RefId') + ' eq ' + Number(id))).filter(l => l.RefType === 'contract').sort((a, b) => ms(a.Time) - ms(b.Time));
     const renewed = c.RenewedBy ? await item('contracts', c.RenewedBy) : null;
+    if (!c.MinBilling && qt && qt.MinBilling) c.MinBilling = qt.MinBilling;
+    if (!c.lines && qt) { c.lines = quoteLinesForContract(qt); c.linesFromQuote = true; c.lines.forEach(l => lineState(l, c)); if (!c.insurance && qt.data.insurance) c.insurance = qt.data.insurance; }
     return { contract: c, quote: qt, files: files, log: lg, renewed: renewed ? { id: renewed.id, no: renewed.Title } : null, canEdit: can.write() };
   }
   async function updateContract(id, d) {
@@ -512,7 +535,14 @@
     if (d.status) { if (!CSTATUS[d.status] || d.status === 'ending' || d.status === 'renewed') throw new Error('حالة العقد غير صحيحة.'); f.Status = d.status;
       if (d.status === 'ended' && d.open !== false) { const cur = await item('contracts', id); if (cur.Open === 'Y') { f.End = iso(parseDmy(d.endedOn) || new Date()); } } }
     if (d.notes != null) f.Notes = String(d.notes).slice(0, 4000);
-    if (d.lines) { const ls = cleanLines(d.lines); if (!ls.length) throw new Error('ضيف خدمة وسعر واحد على الأقل.'); f.Lines = JSON.stringify(ls); }
+    if (d.lines) { const ls = cleanLines(d.lines); if (!ls.length) throw new Error('ضيف خدمة وسعر واحد على الأقل.');
+      ls.forEach((l, k) => { if (l.rate == null || !isFinite(l.rate)) throw new Error('السطر ' + (k + 1) + ' بدون سعر صحيح.'); if (l.from && l.to && parseDmy(l.to) < parseDmy(l.from)) throw new Error('السطر ' + (k + 1) + ': تاريخ النهاية قبل البداية.'); });
+      const cur = await item('contracts', id); let old = []; try { old = JSON.parse(cur.Lines || '[]') || []; } catch (e) {}
+      const key = l => normKey(l.service + '|' + l.uom + '|' + (l.loc || '') + '|' + (l.temp || ''));
+      const om = {}; old.forEach(l => om[key(l)] = l);
+      for (const l of ls) { const o = om[key(l)]; if (l.to && (!o || o.to !== l.to)) await log('إنهاء سطر: ' + l.service + (l.loc ? ' · ' + l.loc : '') + ' بتاريخ ' + l.to, 'contract', id, ''); if (l.from && (!o || o.from !== l.from) && old.length) await log('إضافة سطر: ' + l.service + (l.loc ? ' · ' + l.loc : '') + ' من ' + l.from, 'contract', id, ''); }
+      f.Lines = JSON.stringify(ls); }
+    if (d.minBilling !== undefined) f.MinBilling = txt(d.minBilling, 160);
     if (d.insurance !== undefined) f.Insurance = d.insurance ? JSON.stringify(normIns(d.insurance)) : '';
     await update('contracts', id, f); await log('تعديل بيانات العقد', 'contract', id, JSON.stringify(d).slice(0, 300));
   }
@@ -539,29 +569,74 @@
   }
 
   // ===================== الرئيسية والتنبيهات =====================
+  function priceChange(oldLines, newLines) {
+    const k = l => normKey((l.service || '') + '|' + (l.uom || ''));
+    const om = {}; (oldLines || []).forEach(l => { if (l.rate) om[k(l)] = Number(l.rate); });
+    const ch = []; (newLines || []).forEach(l => { const o = om[k(l)]; if (o && l.rate) ch.push((Number(l.rate) - o) / o); });
+    if (!ch.length) return null; return Math.round(ch.reduce((a, b) => a + b, 0) / ch.length * 1000) / 10;
+  }
+  function renewalOf(c, cs) { // العقد الجديد اللي جدّد c
+    if (c.RenewedBy) return cs.find(x => x.id === Number(c.RenewedBy)) || null;
+    if (!c.End) return null; const e = ms(c.End);
+    return cs.filter(x => x.id !== c.id && Number(x.CustomerId) === Number(c.CustomerId) && x.Status !== 'cancelled' && Math.abs(ms(x.Start) - e) <= 31 * DAY && ms(x.Start) > ms(c.Start))
+      .sort((a, b) => ms(a.Start) - ms(b.Start))[0] || null;
+  }
   async function home() {
     const s = await settings(true);
-    const [qs, cs] = await Promise.all([listQuotes(), listContracts()]);
+    const [qsAll, cs, lg] = await Promise.all([items('quotes').then(a => a.map(decorate)), listContracts(), items('log').catch(() => [])]);
+    const qs = latestOnly(qsAll);
+    const qById = {}; qsAll.forEach(x => qById[x.id] = x);
+    const linesOf = c => c.lines || (c.QuoteId && qById[c.QuoteId] ? quoteLinesForContract(qById[c.QuoteId]) : []);
     const pendDays = Number(s['تنبيه انتظار الموافقة (يوم)'] || 1), expDays = Number(s['تنبيه قرب انتهاء صلاحية العرض (يوم)'] || 3);
-    const alerts = [];
-    const now = Date.now();
+    const alerts = [], now = Date.now();
     qs.forEach(x => {
       if (x.Status === 'pending' && now - ms(x.SubmittedAt) >= pendDays * DAY) alerts.push({ lvl: 'amber', type: 'quote', id: x.id, text: 'عرض ' + x.Title + ' (' + x.Customer + ') بانتظار الموافقة من ' + Math.floor((now - ms(x.SubmittedAt)) / DAY) + ' يوم' });
       if ((x.Status === 'approved' || x.Status === 'sent') && x.st !== 'expired') { const left = Math.ceil((ms(x.ValidUntil) - now) / DAY); if (left <= expDays) alerts.push({ lvl: 'amber', type: 'quote', id: x.id, text: 'عرض ' + x.Title + ' (' + x.Customer + ') بتخلص صلاحيته ' + (left <= 0 ? 'اليوم' : 'خلال ' + left + ' يوم') }); }
       if (x.st === 'expired') alerts.push({ lvl: 'red', type: 'quote', id: x.id, text: 'عرض ' + x.Title + ' (' + x.Customer + ') انتهت صلاحيته بدون رد العميل' });
     });
+    cs.forEach(c => { c.ren = renewalOf(c, cs); });
     cs.forEach(c => {
-      if (c.RenewedBy) return;
+      if (c.ren) return;
       if (c.st === 'ending') alerts.push({ lvl: 'amber', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') بيخلص بعد ' + c.daysLeft + ' يوم، وقت التفاوض على التجديد' });
       if (c.st === 'ended' && c.Status === 'active') alerts.push({ lvl: 'red', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') انتهى بتاريخ ' + dmy(c.End) + ' وما تجدّد' });
-      if (c.Status === 'draft' && now - ms(c.Created) > 7 * DAY) alerts.push({ lvl: 'amber', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') لسا ما انرفعت نسخته الموقّعة' });
+      if (!c.signed && (c.Status === 'draft' || c.Status === 'active') && now - ms(c.Created) > 7 * DAY) alerts.push({ lvl: 'amber', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') لسا ما انرفعت نسخته الموقّعة' });
     });
+    const live = cs.filter(c => ['active', 'ending', 'open'].indexOf(c.val) >= 0 && c.Status !== 'cancelled');
+    const ending = live.filter(c => c.val === 'ending' && !c.ren).sort((a, b) => a.daysLeft - b.daysLeft);
+    const expiring = live.filter(c => !c.open && c.daysLeft != null && c.daysLeft >= 0).sort((a, b) => a.daysLeft - b.daysLeft).slice(0, 5)
+      .map(c => ({ id: c.id, no: c.Title, customer: c.Customer, days: c.daysLeft, pct: Math.max(2, Math.min(100, Math.round(c.daysLeft / (c.totalDays || 365) * 100))) }));
+    const pend = qs.filter(x => x.Status === 'pending');
+    const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0);
+    const qMonth = qs.filter(x => ms(x.Created || x.QDate) >= m0.getTime());
+    const accM = qMonth.filter(x => x.Status === 'accepted').length, decM = qMonth.filter(x => x.Status === 'declined').length;
+    const since = now - 90 * DAY, q90 = qs.filter(x => ms(x.Created || x.QDate) >= since);
+    const funnel = { uploaded: q90.length, approved: q90.filter(x => ['approved', 'sent', 'accepted', 'declined', 'superseded'].indexOf(x.Status) >= 0 || (x.Status === 'expired')).length,
+      sent: q90.filter(x => ['sent', 'accepted', 'declined'].indexOf(x.Status) >= 0).length, accepted: q90.filter(x => x.Status === 'accepted').length, declined: q90.filter(x => x.Status === 'declined').length };
+    // المنتهية آخر 90 يوم
+    const ended = cs.filter(c => c.Status !== 'cancelled' && c.End && ms(c.End) < now && ms(c.End) >= since && (c.val === 'ended'))
+      .sort((a, b) => ms(b.End) - ms(a.End)).map(c => {
+        let state = 'none', label = 'ما تجدّد', to = null;
+        if (c.ren) { state = 'renewed'; label = 'تجدّد ← ' + c.ren.Title; to = c.ren.id; }
+        else if (qs.some(x => Number(x.CustomerId) === Number(c.CustomerId) && ['approved', 'sent', 'pending'].indexOf(x.Status) >= 0 && ms(x.Created) >= ms(c.End) - 60 * DAY)) { state = 'offer'; label = 'عرض تجديد عند العميل'; }
+        else if (c.Status === 'ended') { state = 'left'; label = 'العميل غادر'; }
+        return { id: c.id, no: c.Title, customer: c.Customer, end: dmy(c.End), ago: Math.floor((now - ms(c.End)) / DAY), state: state, label: label, to: to };
+      });
+    // التجديدات هالسنة
+    const y0 = new Date(new Date().getFullYear(), 0, 1).getTime();
+    const endedYear = cs.filter(c => c.Status !== 'cancelled' && c.End && ms(c.End) >= y0 && ms(c.End) < now);
+    const renewedYear = endedYear.filter(c => c.ren), notRenewed = endedYear.filter(c => !c.ren && c.Status !== 'ended').length + endedYear.filter(c => !c.ren && c.Status === 'ended').length;
+    const renewals = cs.filter(c => c.ren).sort((a, b) => ms(b.ren.Start) - ms(a.ren.Start)).slice(0, 4)
+      .map(c => ({ from: c.Title, fromId: c.id, to: c.ren.Title, toId: c.ren.id, customer: c.Customer, date: dmy(c.ren.Start), change: priceChange(linesOf(c), linesOf(c.ren)) }));
+    const acts = lg.filter(l => l.RefType === 'quote' || l.RefType === 'contract').sort((a, b) => ms(b.Time) - ms(a.Time)).slice(0, 6)
+      .map(l => ({ text: l.Title, by: String(l.By || '').replace(/\s*<.*>/, ''), time: l.Time, type: l.RefType, id: l.RefId }));
     const d = await delegation();
     return {
-      kpi: { pending: qs.filter(x => x.Status === 'pending').length, atClient: qs.filter(x => (x.Status === 'sent' || x.Status === 'approved') && x.st !== 'expired').length,
-        active: cs.filter(c => c.Status === 'active' && c.st !== 'ended').length, ending: cs.filter(c => c.st === 'ending' && !c.RenewedBy).length },
-      alerts: alerts, delegation: { active: d.active, email: d.email, to: d.to ? dmy(d.to) : '' },
-      recent: qs.slice(0, 6)
+      kpi: { live: live.length, liveSigned: live.filter(c => c.signed).length, ending: ending.length, nearest: ending.length ? ending[0].daysLeft : null,
+        pending: pend.length, oldestPend: pend.length ? Math.floor((now - Math.min.apply(null, pend.map(x => ms(x.SubmittedAt)))) / DAY) : null,
+        month: qMonth.length, monthAccepted: accM, acceptRate: (accM + decM) ? Math.round(accM / (accM + decM) * 100) : null, atClient: qs.filter(x => (x.Status === 'sent' || x.Status === 'approved') && x.st !== 'expired').length },
+      donut: { active: live.filter(c => c.val === 'active').length, ending: live.filter(c => c.val === 'ending').length, open: live.filter(c => c.val === 'open').length, ended: cs.filter(c => c.val === 'ended').length, unsigned: live.filter(c => !c.signed).length },
+      expiring: expiring, funnel: funnel, ended: ended, renew: { renewed: renewedYear.length, not: endedYear.length - renewedYear.length, rate: endedYear.length ? Math.round(renewedYear.length / endedYear.length * 100) : null, list: renewals },
+      alerts: alerts, activity: acts, delegation: { active: d.active, email: d.email, to: d.to ? dmy(d.to) : '' }, recent: qs.slice(0, 6)
     };
   }
 

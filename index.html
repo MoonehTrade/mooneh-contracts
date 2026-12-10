@@ -25,7 +25,23 @@ h1{font-size:21px;margin:0 0 4px}.sub{color:var(--mut);margin-bottom:16px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .btn{padding:9px 16px;border-radius:9px;font-weight:700;border:1px solid var(--line);background:#fff;cursor:pointer;white-space:nowrap}
 a.btn{text-decoration:none;display:inline-block}.btn.p{background:var(--blue);color:#fff;border-color:var(--blue)}.btn.g{background:var(--green);color:#fff;border-color:var(--green)}.btn.r{color:var(--red)}.btn.rr{background:var(--red);color:#fff;border-color:var(--red)}
-.btn:disabled{opacity:.5;cursor:default}.btn.stp.on{background:var(--gbg);color:var(--green);border:2px solid var(--green)}.btn.sm{padding:5px 10px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:default}
+.hero{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.hk{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;position:relative;overflow:hidden;cursor:pointer}
+.hk .ic{position:absolute;left:14px;top:14px;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px}
+.hk b{font-size:32px;display:block;line-height:1.1}.hk span{color:var(--mut);font-size:13px}.hk small{display:block;margin-top:8px;font-size:12px}
+.g3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:16px}.g2{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}.g3>*,.g2>*{min-width:0}
+.exp li{list-style:none;display:grid;grid-template-columns:1fr 120px 64px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eef2f6;font-size:13px;cursor:pointer}
+.exp{padding:0;margin:0}.bar{height:8px;border-radius:5px;background:#eef2f6;overflow:hidden}.bar i{display:block;height:100%;border-radius:5px}
+.fun div{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:13px}.fun i{display:block;height:24px;border-radius:7px;min-width:4px}.fun b{min-width:26px}
+.act li{list-style:none;padding:7px 0;border-bottom:1px dashed #e3e8ee;font-size:12.5px;display:flex;gap:8px;cursor:pointer}.act{padding:0;margin:0}.act span{color:var(--mut)}
+.days{display:flex;align-items:center;gap:8px}.days .bar{width:80px;flex-shrink:0}.dot{display:inline-block;width:10px;height:10px;border-radius:3px}
+.t th.sort{cursor:pointer}.t th.sort:after{content:' ↕';color:#aab}
+@media (max-width:900px){.hero{grid-template-columns:1fr 1fr}.g3,.g2{grid-template-columns:1fr}.hk b{font-size:26px}}
+.st2{display:inline-flex;border-radius:20px;overflow:hidden;font-size:11.5px;font-weight:700;border:1px solid var(--line);white-space:nowrap}.st2 span{padding:3px 9px}
+.sg{background:#eef6ff;color:#0054b1}.su{background:#f3f3f3;color:#777}.vA{background:var(--gbg);color:var(--green)}.vE{background:var(--abg);color:var(--amber)}.vX{background:var(--rbg);color:var(--red)}.vO{background:#efedff;color:#5b3fc4}.vC{background:#eee;color:#666}
+.lines tr.lend td{background:#f6f6f6;color:#888}.lines tr.lend td.sv{text-decoration:line-through}.lines tr.ladd td{background:#eefaf2}
+.lines input[type=date]{font-size:11.5px;padding:3px 4px}.btn.stp.on{background:var(--gbg);color:var(--green);border:2px solid var(--green)}.btn.sm{padding:5px 10px;font-size:12.5px}
 .badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:700;white-space:nowrap}
 .b-blue{background:var(--sky);color:var(--blue2)}.b-green{background:var(--gbg);color:var(--green)}.b-amber{background:var(--abg);color:var(--amber)}.b-red{background:var(--rbg);color:var(--red)}.b-gray{background:#eef1f4;color:#55606b}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
@@ -143,10 +159,10 @@ table.lines{width:100%;border-collapse:collapse;font-size:13px;direction:ltr}
 <input type="file" id="filepick" accept="application/pdf" hidden>
 <input type="file" id="anypick" hidden>
 
-<script src="config.js?v=5"></script>
+<script src="config.js?v=6"></script>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.39.0/lib/msal-browser.min.js"></script>
-<script src="sap-parse.js?v=5"></script>
-<script src="contracts-data.js?v=5"></script>
+<script src="sap-parse.js?v=6"></script>
+<script src="contracts-data.js?v=6"></script>
 <script>
 (function () {
 'use strict';
@@ -219,12 +235,32 @@ window.addEventListener('hashchange', route);
 // ======================= الرئيسية =======================
 async function vHome() {
   const h = await D.home(); PEND = h.kpi.pending; drawNav('home', PEND);
-  app.innerHTML = '<h1>أهلاً ' + esc(ME.name) + '</h1><div class="sub">' + esc(D.ROLES[ME.role] || '') + (h.delegation.active ? ' · <span class="badge b-amber">التفويض فعّال لغاية ' + esc(h.delegation.to) + '</span>' : '') + '</div>' +
-    '<div class="kpis"><div class="kpi" data-go="#approvals"><b>' + h.kpi.pending + '</b><span>بانتظار الموافقة</span></div><div class="kpi" data-go="#quotes"><b>' + h.kpi.atClient + '</b><span>بانتظار رد العميل</span></div>' +
-    '<div class="kpi" data-go="#contracts"><b>' + h.kpi.active + '</b><span>عقود سارية</span></div><div class="kpi" data-go="#contracts" style="border-top-color:#f0a000"><b>' + h.kpi.ending + '</b><span>عقود بتخلص قريب</span></div></div>' +
-    '<div class="two half"><div class="card"><h3>التنبيهات <span class="badge ' + (h.alerts.length ? 'b-amber' : 'b-green') + '">' + h.alerts.length + '</span></h3>' +
+  const k = h.kpi, dn = h.donut, hr = new Date().getHours();
+  const days = n => n == null ? '' : n === 0 ? 'اليوم' : n + ' يوم';
+  const ago = t => { const d = Math.floor((Date.now() - new Date(t)) / 864e5); return d <= 0 ? 'اليوم' : d === 1 ? 'مبارح' : 'قبل ' + d + ' يوم'; };
+  const col = n => n <= 10 ? '#e5484d' : n <= 30 ? '#f0a000' : '#0a7d45';
+  const tot = dn.active + dn.ending + dn.open + dn.ended, C = 2 * Math.PI * 48;
+  let off = 0; const seg = (v, c) => { if (!v || !tot) return ''; const L = v / tot * C, r = '<circle r="48" fill="none" stroke="' + c + '" stroke-width="20" stroke-dasharray="' + L + ' ' + C + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90)"/>'; off += L; return r; };
+  const donut = '<svg viewBox="0 0 130 130" width="140" height="140" style="direction:ltr"><g transform="translate(65,65)"><circle r="48" fill="none" stroke="#eef2f6" stroke-width="20"/>' + seg(dn.active, '#0a7d45') + seg(dn.ending, '#f0a000') + seg(dn.open, '#5b3fc4') + seg(dn.ended, '#e5484d') + '<text text-anchor="middle" y="7" font-size="22" font-weight="700" fill="#0b1d33">' + tot + '</text></g></svg>';
+  const leg = (c, l, v) => '<div><span class="dot" style="background:' + c + '"></span> ' + l + ' <b>' + v + '</b></div>';
+  const f = h.funnel, fmax = Math.max(1, f.uploaded), fb = (v, c, l) => '<div><b>' + v + '</b><i style="width:' + Math.round(v / fmax * 100) + '%;background:' + c + '"></i><span>' + l + '</span></div>';
+  const rs = { renewed: 'b-green', offer: 'b-amber', left: 'b-gray', none: 'b-red' };
+  app.innerHTML = '<div class="row" style="margin-bottom:14px"><div><h1>' + (hr < 12 ? 'صباح الخير' : 'مساء الخير') + ' ' + esc(ME.name) + '</h1><div class="sub" style="margin:0">' + esc(D.ROLES[ME.role] || '') + ' · ' + D.dmy(Date.now()) + '</div></div><span class="sp"></span>' + (h.delegation.active ? '<span class="badge b-amber">التفويض فعّال لغاية ' + esc(h.delegation.to) + '</span>' : '') + '</div>' +
+    '<div class="hero">' +
+    '<div class="hk" data-go="#contracts" style="border-top:4px solid #00c7ed"><div class="ic" style="background:#e7f6fb">📑</div><span>عقود سارية</span><b>' + k.live + '</b><small style="color:var(--green)">' + k.liveSigned + ' موقّع · ' + (k.live - k.liveSigned) + ' غير موقّع</small></div>' +
+    '<div class="hk" data-go="#contracts" style="border-top:4px solid #f0a000"><div class="ic" style="background:#fdf0d5">⏳</div><span>بتخلص خلال 30 يوم</span><b>' + k.ending + '</b><small style="color:var(--amber)">' + (k.nearest != null ? 'أقربها بعد ' + days(k.nearest) : 'ما في') + '</small></div>' +
+    '<div class="hk" data-go="#approvals" style="border-top:4px solid #0072ed"><div class="ic" style="background:#eef6ff">✍</div><span>عروض بانتظار الموافقة</span><b>' + k.pending + '</b><small style="color:var(--mut)">' + (k.oldestPend != null ? 'أقدمها من ' + (k.oldestPend ? days(k.oldestPend) : 'اليوم') : 'ما في عروض بتستنى') + '</small></div>' +
+    '<div class="hk" data-go="#quotes" style="border-top:4px solid #0a7d45"><div class="ic" style="background:#e3f6ec">📈</div><span>عروض هالشهر</span><b>' + k.month + '</b><small style="color:var(--green)">' + k.monthAccepted + ' وافق عليها العميل' + (k.acceptRate != null ? ' · نسبة القبول ' + k.acceptRate + '%' : '') + ' · ' + k.atClient + ' عند العملاء</small></div></div>' +
+    '<div class="g3"><div class="card"><h3>⏳ العقود الأقرب للانتهاء</h3>' + (h.expiring.length ? '<ul class="exp">' + h.expiring.map(e => '<li data-go="#c/' + e.id + '"><span><b class="ltr">' + esc(e.no) + '</b> · ' + esc(e.customer) + '</span><div class="bar"><i style="width:' + e.pct + '%;background:' + col(e.days) + '"></i></div><b style="color:' + col(e.days) + '">' + days(e.days) + '</b></li>').join('') + '</ul>' : '<div class="empty">ما في عقود بتاريخ نهاية</div>') + '</div>' +
+    '<div class="card"><h3>📊 حالة العقود</h3><div style="display:flex;align-items:center;gap:16px;justify-content:center">' + donut + '<div style="font-size:13px;line-height:2">' + leg('#0a7d45', 'ساري', dn.active) + leg('#f0a000', 'قريب الانتهاء', dn.ending) + leg('#5b3fc4', 'مفتوح', dn.open) + leg('#e5484d', 'منتهي', dn.ended) + '</div></div>' + (dn.unsigned ? '<div class="sub" style="margin:6px 0 0">' + dn.unsigned + ' عقد ساري لسا ما انرفعت نسخته الموقّعة</div>' : '') + '</div>' +
+    '<div class="card"><h3>🔁 مسار العروض <span style="font-weight:400;color:var(--mut);font-size:12px">— آخر 90 يوم</span></h3><div class="fun">' + fb(f.uploaded, '#00c7ed', 'انرفعت') + fb(f.approved, '#33b5e5', 'اعتُمدت') + fb(f.sent, '#0072ed', 'انبعتت للعميل') + fb(f.accepted, '#0a7d45', 'وافق العميل') + fb(f.declined, '#e5484d', 'رفض العميل') + '</div></div></div>' +
+    '<div class="g2"><div class="card"><h3>⛔ العقود المنتهية <span style="font-weight:400;color:var(--mut);font-size:12px">— آخر 90 يوم</span><span class="sp" style="flex:1"></span>' + (h.ended.filter(e => e.state === 'none').length ? '<span class="badge b-red">' + h.ended.filter(e => e.state === 'none').length + ' ما تجدّدوا</span>' : '') + '</h3>' +
+    (h.ended.length ? '<div class="tw"><table class="t"><thead><tr><th>العقد</th><th>العميل</th><th>انتهى</th><th>التجديد</th></tr></thead><tbody>' + h.ended.map(e => '<tr class="click" data-go="#c/' + (e.to || e.id) + '"><td class="ltr" style="text-align:right"><b>' + esc(e.no) + '</b></td><td>' + esc(e.customer) + '</td><td>' + esc(e.end) + ' <span style="color:var(--mut)">(قبل ' + e.ago + ' يوم)</span></td><td><span class="badge ' + rs[e.state] + '">' + esc(e.label) + '</span></td></tr>').join('') + '</tbody></table></div>' : '<div class="empty">ما في عقود انتهت آخر 90 يوم ✓</div>') + '</div>' +
+    '<div class="card"><h3>🔄 التجديدات <span style="font-weight:400;color:var(--mut);font-size:12px">— هالسنة</span></h3><div style="display:flex;gap:10px;margin-bottom:12px"><div style="flex:1;background:var(--gbg);border-radius:10px;padding:10px;text-align:center"><b style="font-size:24px;color:var(--green)">' + h.renew.renewed + '</b><div style="font-size:12px">تجدّدت</div></div><div style="flex:1;background:var(--rbg);border-radius:10px;padding:10px;text-align:center"><b style="font-size:24px;color:var(--red)">' + h.renew.not + '</b><div style="font-size:12px">ما تجدّدت</div></div><div style="flex:1;background:#eef6ff;border-radius:10px;padding:10px;text-align:center"><b style="font-size:24px;color:#0054b1">' + (h.renew.rate != null ? h.renew.rate + '%' : '—') + '</b><div style="font-size:12px">نسبة التجديد</div></div></div>' +
+    (h.renew.list.length ? '<ul class="act">' + h.renew.list.map(r => '<li data-go="#c/' + r.toId + '"><b>🔄</b><div><span class="ltr">' + esc(r.from) + ' ← <b>' + esc(r.to) + '</b></span> · ' + esc(r.customer) + '<br><span>تجدّد ' + esc(r.date) + ' · ' + (r.change == null ? 'ما في أسعار للمقارنة' : r.change === 0 ? 'نفس الأسعار' : 'الأسعار <b style="color:' + (r.change > 0 ? 'var(--amber)' : 'var(--green)') + '" class="ltr">' + (r.change > 0 ? '+' : '−') + Math.abs(r.change) + '%</b>') + '</span></div></li>').join('') + '</ul>' : '<div class="sub">ما في تجديدات مسجّلة لسا</div>') + '</div></div>' +
+    '<div class="g2"><div class="card"><h3>⚠ التنبيهات <span class="badge ' + (h.alerts.length ? 'b-amber' : 'b-green') + '">' + h.alerts.length + '</span></h3>' +
     (h.alerts.length ? '<ul class="alerts">' + h.alerts.map(a => '<li class="' + a.lvl + '" data-go="#' + (a.type === 'quote' ? 'q' : 'c') + '/' + a.id + '">' + (a.lvl === 'red' ? '⛔' : '⚠') + ' <span>' + esc(a.text) + '</span></li>').join('') + '</ul>' : '<div class="empty">ما في تنبيهات ✓</div>') + '</div>' +
-    '<div class="card"><h3>آخر العروض</h3>' + quoteTable(h.recent) + '</div></div>';
+    '<div class="card"><h3>🕘 آخر النشاطات</h3>' + (h.activity.length ? '<ul class="act">' + h.activity.map(a => '<li data-go="#' + (a.type === 'quote' ? 'q' : 'c') + '/' + a.id + '"><b>•</b><div>' + esc(a.text) + '<br><span>' + esc(a.by) + ' · ' + ago(a.time) + '</span></div></li>').join('') + '</ul>' : '<div class="sub">ما في نشاطات لسا</div>') + '</div></div>';
   bindGo();
 }
 function bindGo() { app.querySelectorAll('[data-go]').forEach(x => x.onclick = () => location.hash = x.dataset.go); }
@@ -336,7 +372,7 @@ function drawReview() {
   '<div class="f"><label>صلاحية العرض (يوم)</label><input id="r_valid" value="' + esc(r.validDays) + '" inputmode="numeric"><small id="r_vu"></small></div>' +
   '<div class="f"><label>تاريخ بداية العقد</label><input id="r_start" type="date" class="' + (r.start ? '' : 'need') + '" value="' + isoDate(r.start) + '"><small class="w">' + (r.start ? '' : 'فاضي بالملف · اختياري') + '</small></div>' +
   '<div class="f"><label>مدة العقد</label><input id="r_period" list="periods" class="' + (r.period ? '' : 'need') + '" value="' + esc(r.period) + '" placeholder="مثلاً 1 Year"><small class="w">' + (r.period ? '' : 'فاضي بالملف') + '</small></div>' +
-  '<div class="f"><label>الحد الأدنى للفوترة</label><div style="display:flex;gap:6px"><input id="r_minv" class="' + (r.minBilling ? '' : 'need') + '" value="' + esc(minParts(r.minBilling)[0]) + '" placeholder="العدد / المبلغ" style="flex:1"><select id="r_minu" style="width:110px">' + ['JOD', 'Pallets', 'CBM', 'Rooms', 'Cartons', ''].map(u => '<option' + (minParts(r.minBilling)[1] === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></div><small class="w">رقم + وحدة · اختياري</small></div>' +
+  (() => { const m = mbParse(r.minBilling); const opts = MBU.indexOf(m.u) >= 0 || !m.u ? MBU : MBU.concat([m.u]); return '<div class="f"><label>الحد الأدنى للفوترة</label><div style="display:flex;gap:6px"><input id="r_mb_v" class="' + (r.minBilling ? '' : 'need') + '" value="' + esc(m.v) + '" placeholder="الرقم" style="flex:1;min-width:0"><select id="r_mb_u" style="width:100px">' + opts.map(u => '<option' + (u === m.u ? ' selected' : '') + '>' + esc(u) + '</option>').join('') + '</select></div><input id="r_mb_n" value="' + esc(m.n) + '" placeholder="ملاحظة (اختياري)" style="margin-top:5px"><small class="w">رقم + وحدة · اختياري</small></div>'; })() +
   '<div class="f"><label>يُرسل للموافقة إلى</label><div class="ro" id="r_appr">المدير العام</div><small>تلقائي · المفوّض بفترة التفويض</small></div>' +
   '</div><datalist id="periods"><option>1 Year</option><option>6 Months</option><option>3 Months</option><option>1 Month</option><option>4 Weeks</option></datalist>' +
   insEditor(r.insurance, 'r_ins_', r.insurance && r.insurance.fromFile) + '</div>' +
@@ -356,7 +392,7 @@ function collectReview() {
   app.querySelectorAll('[data-t]').forEach(el => { r.terms[+el.dataset.t][el.dataset.k] = el.value; });
   r.customerName = $('#r_cust').value; r.qdate = $('#r_date').value; r.validDays = $('#r_valid').value;
   const sd = $('#r_start').value; r.start = sd ? sd.split('-').reverse().join('/') : '';
-  r.period = $('#r_period').value; const mv = $('#r_minv').value.trim(); r.minBilling = mv ? (mv + ' ' + $('#r_minu').value).trim() : '';
+  r.period = $('#r_period').value; r.minBilling = mbRead('r_mb_');
   r.insurance = readIns('r_ins_', r.insurance);
   syncInsTerm(r);
   return r;
@@ -500,10 +536,33 @@ async function vApprovals() {
 // ======================= العقود =======================
 async function vContracts() {
   const list = await D.listContracts();
+  let f = 'all', q = '', sortK = 'left', dir = 1;
+  const groups = [['all', 'الكل', () => true], ['active', 'ساري', c => c.val === 'active'], ['ending', 'قريب الانتهاء', c => c.val === 'ending'], ['open', 'مفتوح', c => c.val === 'open'], ['unsigned', 'غير موقّع', c => !c.signed && c.val !== 'ended' && c.val !== 'cancelled'], ['closed', 'منتهي / ملغي', c => c.val === 'ended' || c.val === 'cancelled']];
+  const left = c => c.val === 'cancelled' ? 1e7 : c.open ? 1e6 : c.daysLeft == null ? 1e6 : c.val === 'ended' ? 5e6 - c.daysLeft : c.daysLeft;
+  const keyOf = { no: c => c.Title, cust: c => c.Customer, start: c => new Date(c.Start).getTime(), end: c => c.End ? new Date(c.End).getTime() : 9e15, left: left };
+  const remain = c => {
+    if (c.val === 'cancelled') return '<span style="color:var(--mut)">—</span>';
+    if (c.open) return '<div class="days"><div class="bar"><i style="width:100%;background:#5b3fc4"></i></div><b style="color:#5b3fc4">∞ مفتوح</b></div>';
+    if (c.daysLeft == null) return '—';
+    if (c.daysLeft < 0) return '<div class="days"><div class="bar"></div><b style="color:var(--red)">انتهى من ' + (-c.daysLeft) + ' يوم</b></div>';
+    const colr = c.daysLeft <= 10 ? '#e5484d' : c.val === 'ending' ? '#f0a000' : '#0a7d45', pct = Math.max(3, Math.min(100, Math.round(c.daysLeft / (c.totalDays || 365) * 100)));
+    return '<div class="days"><div class="bar"><i style="width:' + pct + '%;background:' + colr + '"></i></div><b style="color:' + (colr === '#0a7d45' ? 'inherit' : colr) + '">' + c.daysLeft + ' يوم</b></div>';
+  };
+  const draw = () => {
+    const g = groups.find(x => x[0] === f)[2];
+    const rows = list.filter(c => g(c) && (!q || (c.Title + ' ' + c.Customer + ' ' + (c.QuoteRef || '')).toLowerCase().includes(q.toLowerCase()))).sort((a, b) => { const x = keyOf[sortK](a), y = keyOf[sortK](b); return (x > y ? 1 : x < y ? -1 : 0) * dir; });
+    app.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.f === f));
+    $('#clist').innerHTML = rows.length ? '<div class="tw"><table class="t"><thead><tr><th class="sort" data-s="no">رقم العقد</th><th class="sort" data-s="cust">العميل</th><th>العرض</th><th class="sort" data-s="start">البداية</th><th class="sort" data-s="end">النهاية</th><th class="sort" data-s="left">المتبقي</th><th>الحالة</th></tr></thead><tbody>' +
+      rows.map(c => '<tr class="click" data-go="#c/' + c.id + '"><td class="ltr" style="text-align:right"><b>' + esc(c.Title) + '</b></td><td>' + esc(c.Customer) + '</td><td class="ltr" style="text-align:right">' + esc(c.QuoteRef || '—') + '</td><td>' + D.dmy(c.Start) + '</td><td>' + (c.open ? 'مفتوح' : D.dmy(c.End)) + '</td><td>' + remain(c) + '</td><td>' + st2(c) + (c.ren ? ' <span class="badge b-green" title="تجدّد">🔄 ' + esc(c.ren.Title) + '</span>' : '') + '</td></tr>').join('') + '</tbody></table></div>' : '<div class="empty">ما في عقود بهاد الفلتر</div>';
+    app.querySelectorAll('th.sort').forEach(th => th.onclick = () => { if (sortK === th.dataset.s) dir = -dir; else { sortK = th.dataset.s; dir = 1; } draw(); });
+    bindGo();
+  };
   app.innerHTML = '<div class="row" style="margin-bottom:12px"><div><h1>العقود</h1><div class="sub" style="margin:0">' + list.length + ' عقد</div></div><span class="sp"></span>' + (CAN.write ? '<a class="btn p" href="#newc">+ إضافة عقد قديم</a>' : '') + '</div>' +
-    '<div class="card">' + (list.length ? '<table class="t"><thead><tr><th>رقم العقد</th><th>العميل</th><th>العرض</th><th>البداية</th><th>النهاية</th><th>الحالة</th></tr></thead><tbody>' +
-    list.map(c => '<tr class="click" data-go="#c/' + c.id + '"><td class="ltr" style="text-align:right">' + esc(c.Title) + '</td><td>' + esc(c.Customer) + '</td><td class="ltr" style="text-align:right">' + esc(c.QuoteRef || '—') + '</td><td>' + D.dmy(c.Start) + '</td><td>' + (c.open ? 'مفتوح' : D.dmy(c.End)) + (c.st === 'ending' ? ' <span class="badge b-amber">' + c.daysLeft + ' يوم</span>' : '') + '</td><td>' + (c.RenewedBy ? stBadge('renewed', 'تجدّد') : stBadge(c.st, c.stLabel)) + '</td></tr>').join('') + '</tbody></table>' : '<div class="empty">ما في عقود لسا. العقد بينعمل من عرض وافق عليه العميل.</div>') + '</div>';
-  bindGo();
+    '<div class="card"><div class="row" style="margin-bottom:10px"><div class="tabs" style="margin:0">' + groups.map(x => '<button data-f="' + x[0] + '">' + x[1] + ' ' + list.filter(x[2]).length + '</button>').join('') + '</div><span class="sp"></span><input class="inp" id="cq" placeholder="بحث بالعميل أو رقم العقد…" style="max-width:240px"></div><div id="clist"></div>' +
+    '<div class="sub" style="margin-top:10px">الترتيب الافتراضي: الأقرب للانتهاء فوق · اضغط على عنوان العمود لتغيير الترتيب</div></div>';
+  app.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { f = b.dataset.f; draw(); });
+  $('#cq').oninput = e => { q = e.target.value; draw(); };
+  draw();
 }
 function contractForm(o) {
   const s = D.parseDmy(o.start) || new Date();
@@ -522,22 +581,25 @@ function contractForm(o) {
 function pickFile(accept, fn) { const p = $('#anypick'); p.accept = accept || ''; p.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) fn(f); }; p.click(); }
 async function vContract(id) {
   const g = await D.getContract(id); const c = g.contract, q = g.quote;
-  app.innerHTML = '<div class="row" style="margin-bottom:12px"><div><h1 class="ltr" style="text-align:right">' + esc(c.Title) + '</h1><div class="sub" style="margin:0"><a href="#cu/' + c.CustomerId + '">' + esc(c.Customer) + '</a></div></div>' + (c.RenewedBy ? stBadge('renewed', 'تجدّد') : stBadge(c.st, c.stLabel)) + '<span class="sp"></span>' +
+  app.innerHTML = '<div class="row" style="margin-bottom:12px"><div><h1 class="ltr" style="text-align:right">' + esc(c.Title) + '</h1><div class="sub" style="margin:0"><a href="#cu/' + c.CustomerId + '">' + esc(c.Customer) + '</a></div></div>' + st2(c) + (c.daysLeft != null && c.val !== 'ended' && c.val !== 'cancelled' ? '<span class="badge ' + (c.val === 'ending' ? 'b-amber' : 'b-gray') + '">باقي ' + c.daysLeft + ' يوم</span>' : '') + '<span class="sp"></span>' +
     (q ? '<button class="btn" id="c_doc">📄 عرض السعر</button><a class="btn" href="#q/' + q.id + '">فتح العرض</a>' : '') + '</div>' +
     (c.Status === 'draft' ? '<div class="cmp">العقد لسا مش ساري. ' + (c.Legacy === 'Y' ? 'غيّر الحالة لـ «ساري» لما يتوقّع.' : 'ارفع النسخة الموقّعة لحتى يصير ساري.') + '</div>' : '') +
     (c.open && c.Status === 'active' ? '<div class="info">عقد مفتوح · لحد ما العميل يغادر. لما يغادر، من «تعديل» غيّر الحالة لـ «منتهي».</div>' : '') +
     (g.renewed ? '<div class="info">تجدّد هاد العقد بالعقد <a href="#c/' + g.renewed.id + '">' + esc(g.renewed.no) + '</a></div>' : '') +
     '<div class="card"><h3>الإجراءات</h3><div class="row">' + (g.canEdit ? '<button class="btn g" id="c_sign">⬆ رفع العقد الموقّع</button><button class="btn" id="c_att">📎 إرفاق ملف</button><button class="btn" id="c_ed">✎ تعديل</button>' + (!c.RenewedBy && c.Status === 'active' ? '<button class="btn p" id="c_ren">↻ تجديد</button>' : '') : '') + '<button class="btn" disabled title="بيجهز لما يوصل قالب Word">📝 إنشاء ملف Word (قريباً)</button></div></div>' +
-    '<div class="two side"><div><div class="card"><h3>البيانات</h3><div class="grid4"><div class="f"><label>البداية</label><div class="ro">' + D.dmy(c.Start) + '</div></div><div class="f"><label>النهاية</label><div class="ro">' + (c.open ? 'مفتوح · لحد مغادرة العميل' : D.dmy(c.End)) + '</div></div><div class="f"><label>العرض</label><div class="ro ltr" style="text-align:right">' + esc(c.QuoteRef || '—') + '</div></div><div class="f"><label>العقد الموقّع</label><div class="ro">' + (c.SignedUrl ? '<a href="' + esc(c.SignedUrl) + '" target="_blank">فتح</a>' : '—') + '</div></div></div>' + (c.Notes ? '<div class="sub" style="margin-top:10px">' + esc(c.Notes) + '</div>' : '') + '</div>' +
-    (q ? '<div class="card"><h3>الأسعار (من العرض ' + esc(q.Title) + ' v' + q.Version + ')</h3><div style="overflow:auto" dir="ltr">' + linesEditor(q.data.lines || [], false) + '</div>' + (q.data.insurance ? '<div class="ins"><span class="badge b-blue">التأمين</span><span class="ltr">' + esc(insText(q.data.insurance)) + '</span></div>' : '') + '</div>' : '') +
-    (c.lines ? '<div class="card"><h3>الخدمات والأسعار</h3><div style="overflow:auto" dir="ltr"><table class="lines"><thead><tr><th style="width:30px">#</th><th>Service</th><th>Description</th><th>Temp</th><th>Storage Location</th><th>UOM</th><th>Unit Rate (JOD)</th></tr></thead><tbody>' + c.lines.map((l, k) => '<tr><td>' + (k + 1) + '</td><td>' + esc(l.service) + '</td><td>' + esc(l.desc) + '</td><td>' + esc(l.temp || '') + '</td><td>' + esc(l.loc || '') + '</td><td>' + esc(l.uom) + '</td><td><b>' + money(l.rate) + '</b></td></tr>').join('') + '</tbody></table></div><div class="ins"><span class="badge b-blue">التأمين</span><span class="ltr">' + (c.insurance ? esc(insText(c.insurance)) : '<span dir="rtl">غير مشمول</span>') + '</span></div></div>' : '') +
+    '<div class="two side"><div><div class="card"><h3>البيانات</h3><div class="grid4"><div class="f"><label>البداية</label><div class="ro">' + D.dmy(c.Start) + '</div></div><div class="f"><label>النهاية</label><div class="ro">' + (c.open ? 'مفتوح · لحد مغادرة العميل' : D.dmy(c.End)) + '</div></div><div class="f"><label>العرض</label><div class="ro ltr" style="text-align:right">' + esc(c.QuoteRef || '—') + '</div></div><div class="f"><label>العقد الموقّع</label><div class="ro">' + (c.SignedUrl ? '<a href="' + esc(c.SignedUrl) + '" target="_blank">فتح</a>' : '—') + '</div></div></div><div class="grid4" style="margin-top:10px"><div class="f" style="grid-column:span 2"><label>الحد الأدنى للفوترة</label><div class="ro">' + mbShow(c.MinBilling) + '</div></div><div class="f" style="grid-column:span 2"><label>التأمين</label><div class="ro ltr" style="text-align:right">' + (c.insurance ? esc(insText(c.insurance)) : 'غير مشمول') + '</div></div></div>' + (c.Notes ? '<div class="sub" style="margin-top:10px">' + esc(c.Notes) + '</div>' : '') + '</div>' +
+    (c.lines ? (() => { const L = c.lines.map((l, k) => Object.assign({ n: k + 1 }, l)); const on = L.filter(l => l.state !== 'ended'), off = L.filter(l => l.state === 'ended');
+      const row = l => '<tr class="' + (l.state === 'ended' ? 'lend' : l.added ? 'ladd' : '') + '"><td>' + l.n + '</td><td class="sv">' + esc(l.service) + '</td><td>' + esc(l.desc || '') + '</td><td>' + esc(tempLabel(l.temp) || '') + '</td><td>' + esc(l.loc || '') + '</td><td>' + esc(l.uom) + '</td><td><b>' + money(l.rate) + '</b></td><td style="font-size:12px;white-space:nowrap">' + (l.from || l.to ? '<bdi>' + esc(l.from || 'مع العقد') + '</bdi> → <bdi>' + esc(l.to || 'مع العقد') + '</bdi>' : '<span style="color:var(--mut)">مع العقد</span>') + '</td><td>' + (l.added && l.state === 'active' ? '<span class="badge b-blue">مضاف</span>' : LST[l.state] || '') + '</td></tr>';
+      return '<div class="card"><h3>الخدمات والأسعار' + (c.linesFromQuote ? ' <span style="font-weight:400;color:var(--mut);font-size:12px">— من العرض ' + esc(q.Title) + ' v' + q.Version + '</span>' : '') + '<span class="sp" style="flex:1"></span>' + (g.canEdit ? '<button class="btn sm" id="c_led">✎ تعديل الأسطر</button>' : '') + '</h3><div style="overflow:auto" dir="ltr"><table class="lines"><thead><tr><th style="width:30px">#</th><th>Service</th><th>Description</th><th>Temp</th><th>Storage Location</th><th>UOM</th><th>Rate (JOD)</th><th>From → To</th><th></th></tr></thead><tbody>' + on.map(row).join('') +
+        (off.length ? '<tr class="gp"><td colspan="9">ENDED · انتهت</td></tr>' + off.map(row).join('') : '') + '</tbody></table></div></div>'; })() : '') +
     '</div><div><div class="card files"><h3>الملفات</h3>' + (g.files.length ? g.files.map(f => '<a href="' + esc(f.url) + '" target="_blank">📄 ' + esc(f.name) + '</a>').join('') : '<div class="sub">ما في ملفات</div>') + '</div>' +
     '<div class="card"><h3>السجل</h3><ul class="tl">' + g.log.map(l => '<li><b>' + esc(l.Title) + '</b><br><span>' + esc(String(l.By || '').replace(/\s*<.*>/, '')) + ' · ' + D.dmy(l.Time) + '</span></li>').join('') + '</ul></div></div></div>';
   if ($('#c_doc')) $('#c_doc').onclick = () => showDoc(q);
+  if ($('#c_led')) $('#c_led').onclick = () => { NEWC = { edit: c }; location.hash = '#newc'; };
   if ($('#c_sign')) $('#c_sign').onclick = () => pickFile('application/pdf,image/*', f => run(async () => { toast('جارٍ الرفع…'); await D.attachContract(id, f, true, c.Legacy === 'Y'); toast(c.Legacy === 'Y' ? 'انرفع العقد الموقّع ✓' : 'انرفع العقد الموقّع وصار ساري ✓'); route(); }));
   if ($('#c_att')) $('#c_att').onclick = () => pickFile('', f => run(async () => { toast('جارٍ الرفع…'); await D.attachContract(id, f, false); toast('انرفع الملف ✓'); route(); }));
   if ($('#c_ed')) $('#c_ed').onclick = () => {
-    if (c.Legacy === 'Y') { NEWC = { edit: c }; location.hash = '#newc'; return; }
+    NEWC = { edit: c }; location.hash = '#newc'; return;
     const v = d => d ? new Date(d).toISOString().slice(0, 10) : '';
     modal('<h3>تعديل العقد</h3><div class="f" style="margin-bottom:10px"><label>حالة العقد</label>' + statusPick(c.Status) + '</div><div class="grid3" style="grid-template-columns:1fr 1fr"><div class="f"><label>البداية</label><input type="date" id="m_s" value="' + v(c.Start) + '"></div><div class="f"><label>النهاية</label><input type="date" id="m_e" value="' + v(c.End) + '"' + (c.open ? ' disabled' : '') + '><label style="font-size:12.5px;display:flex;gap:6px;margin-top:6px"><input type="checkbox" id="m_open"' + (c.open ? ' checked' : '') + ' style="width:auto"> مفتوح · لحد ما العميل يغادر</label></div></div><div class="f" style="margin-top:10px"><label>ملاحظات</label><textarea id="m_n" rows="3">' + esc(c.Notes || '') + '</textarea></div><div class="row" style="margin-top:12px"><button class="btn p" id="m_ok">حفظ</button><button class="btn" id="m_x">إلغاء</button></div>');
     bindStatusPick(); $('#m_open').onchange = e => { $('#m_e').disabled = e.target.checked; };
@@ -549,6 +611,16 @@ async function vContract(id) {
 }
 
 // ======================= إضافة عقد قديم =======================
+const toIsoD = v => { const d = D.parseDmy(v); return d ? d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) : ''; };
+const MBU = ['JOD', 'Pallets', 'CBM', 'Rooms', 'Cartons', 'Pieces', 'Sqm'];
+function mbParse(str) { const m = String(str || '').match(/^\s*([\d.,]+)\s*([^·]*?)\s*(?:·\s*(.*))?$/); return m ? { v: m[1], u: m[2] || 'JOD', n: m[3] || '' } : { v: '', u: 'JOD', n: str || '' }; }
+function mbJoin(v, u, n) { v = String(v || '').trim(); n = String(n || '').trim(); if (!v && !n) return ''; return ((v ? v + ' ' + u : '') + (n ? (v ? ' · ' : '') + n : '')).trim(); }
+function mbEditor(str, pre) { const m = mbParse(str); const opts = MBU.indexOf(m.u) >= 0 || !m.u ? MBU : MBU.concat([m.u]);
+  return '<div class="f" style="margin-top:14px"><label>الحد الأدنى للفوترة</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="' + pre + 'v" class="ltr" style="text-align:right;width:120px" inputmode="decimal" placeholder="الرقم" value="' + esc(m.v) + '"><select id="' + pre + 'u" style="width:130px">' + opts.map(u => '<option' + (u === m.u ? ' selected' : '') + '>' + esc(u) + '</option>').join('') + '</select><input id="' + pre + 'n" style="flex:1;min-width:180px" placeholder="ملاحظة (اختياري) · مثلاً: بالشهر، أو للتخزين بس" value="' + esc(m.n) + '"></div><small>رقم + وحدة: مبلغ JOD، طبالي، CBM، غرف، أو غيرها · اختياري</small></div>'; }
+function mbShow(str) { if (!str) return '—'; const m = mbParse(str); return (m.v ? '<bdi dir="ltr">' + esc(m.v + ' ' + m.u) + '</bdi>' : '') + (m.n ? (m.v ? ' · ' : '') + esc(m.n) : ''); }
+const mbRead = pre => mbJoin($('#' + pre + 'v').value, $('#' + pre + 'u').value, $('#' + pre + 'n').value);
+const LST = { active: '<span class="badge b-green">شغّال</span>', ended: '<span class="badge b-gray">انتهى</span>', upcoming: '<span class="badge b-blue">بيبدأ لاحقاً</span>' };
+function st2(c) { const vc = { active: 'vA', ending: 'vE', open: 'vO', ended: 'vX', cancelled: 'vC' }[c.val] || 'vA'; return '<span class="st2"><span class="' + (c.signed ? 'sg' : 'su') + '">' + esc(c.sig) + '</span><span class="' + vc + '">' + esc(c.valLabel) + '</span></span>'; }
 let NEWC = null;
 const CST = [['active', '✓ ساري'], ['draft', 'بانتظار التوقيع'], ['ended', 'منتهي'], ['cancelled', 'ملغي']];
 function statusPick(cur) { return '<div class="row" style="gap:8px">' + CST.map(([k, l]) => '<button type="button" class="btn stp' + (k === cur ? ' on' : '') + '" data-st="' + k + '">' + l.replace('✓ ', '') + '</button>').join('') + '</div>'; }
@@ -558,12 +630,12 @@ async function vNewContract() {
   const pre = NEWC || {}; NEWC = null;
   const ed = pre.edit, rn = pre.renew, src = ed || rn;
   const [custs, sug] = await Promise.all([D.customers(), D.suggestions()]);
-  const st = { lines: src && src.lines ? src.lines.map(l => Object.assign({}, l)) : [{ service: '', desc: '', temp: '', loc: '', uom: '', rate: '' }], ins: src ? src.insurance : { rate: 0.003, min: 100, fixed: null } };
+  const st = { mb: src ? src.MinBilling || '' : '', lines: src && src.lines ? src.lines.map(l => Object.assign({}, l, { from: toIsoD(l.from), to: toIsoD(l.to) })) : [{ service: '', desc: '', temp: '', loc: '', uom: '', rate: '' }], ins: src ? src.insurance : { rate: 0.003, min: 100, fixed: null } };
   const iso = d => d ? new Date(d).toISOString().slice(0, 10) : '';
   let start = ed ? iso(ed.Start) : '', end = ed && !ed.open ? iso(ed.End) : '', open = ed ? ed.open : false;
   if (rn) { if (rn.End) { const s = new Date(rn.End); s.setDate(s.getDate() + 1); start = iso(s); const e = new Date(s); e.setFullYear(e.getFullYear() + 1); e.setDate(e.getDate() - 1); end = iso(e); } open = rn.open; }
   const draw = () => {
-    app.innerHTML = '<div class="row" style="margin-bottom:12px"><div><h1>' + (ed ? 'تعديل العقد ' + esc(ed.Title) : rn ? 'تجديد العقد ' + esc(rn.Title) : 'إضافة عقد قديم') + '</h1><div class="sub" style="margin:0">للعقود اللي انعملت قبل النظام · الأشياء الرئيسية بس</div></div></div>' +
+    app.innerHTML = '<div class="row" style="margin-bottom:12px"><div><h1>' + (ed ? 'تعديل العقد ' + esc(ed.Title) + ' · ' + esc(ed.Customer) : rn ? 'تجديد العقد ' + esc(rn.Title) : 'إضافة عقد قديم') + '</h1><div class="sub" style="margin:0">للعقود اللي انعملت قبل النظام · الأشياء الرئيسية بس</div></div></div>' +
     '<datalist id="dl_c">' + custs.map(c => '<option value="' + esc(c.Title) + '">').join('') + '</datalist><datalist id="dl_s">' + sug.services.map(v => '<option value="' + esc(v) + '">').join('') + '</datalist><datalist id="dl_u">' + sug.uoms.map(v => '<option value="' + esc(v) + '">').join('') + '</datalist>' +
     '<div class="two side"><div><div class="card"><h3>بيانات العقد</h3><div class="grid4">' +
     '<div class="f"><label>العميل</label><input id="n_cust" list="dl_c" dir="auto" value="' + esc(F.cust) + '"' + (src ? ' disabled' : '') + ' placeholder="اختار أو اكتب اسم جديد"><small id="n_cs"></small></div>' +
@@ -571,11 +643,11 @@ async function vNewContract() {
     '<div class="f"><label>إلى تاريخ</label><input type="date" id="n_e" value="' + end + '"' + (open ? ' disabled' : '') + '><label style="font-size:12.5px;display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="n_open"' + (open ? ' checked' : '') + ' style="width:auto"> مفتوح · لحد ما العميل يغادر</label><small id="n_left"></small></div>' +
     '<div class="f"><label>رقم العرض المرجعي (اختياري)</label><input id="n_q" class="ltr" style="text-align:right" value="' + esc(F.q) + '"></div></div>' +
     '<div class="f" style="margin-top:14px"><label>حالة العقد</label>' + statusPick(F.st) + '<small>بتختارها إنت · ورفع العقد الموقّع ما بيغيّرها</small></div>' +
-    insEditor(st.ins, 'n_ins_') + '</div>' +
+    mbEditor(st.mb, 'n_mb_') + insEditor(st.ins, 'n_ins_') + '</div>' +
     '<datalist id="dl_t"><option value="Ambient"><option value="Dry"><option value="15-25 °C"><option value="2-8 °C (Chilled)"><option value="Frozen"></datalist>' +
-    '<div class="card"><h3>الخدمات والأسعار<span class="sp" style="flex:1"></span><button class="btn sm" id="n_paste">📋 لصق من Excel</button><button class="btn sm" id="n_add">+ سطر</button></h3><div style="overflow:auto" dir="ltr"><table class="lines" style="table-layout:fixed;min-width:820px"><thead><tr><th style="width:30px">#</th><th>Service</th><th>Description</th><th style="width:120px">Temp</th><th style="width:140px">Storage Location</th><th style="width:140px">UOM</th><th style="width:110px">Unit Rate (JOD)</th><th style="width:40px"></th></tr></thead><tbody>' +
-    st.lines.map((l, i) => '<tr><td>' + (i + 1) + '</td><td><input data-n="' + i + '" data-k="service" list="dl_s" value="' + esc(l.service) + '" placeholder="الخدمة…"></td><td><input data-n="' + i + '" data-k="desc" value="' + esc(l.desc) + '"></td><td><input data-n="' + i + '" data-k="temp" list="dl_t" value="' + esc(l.temp || '') + '"></td><td><input data-n="' + i + '" data-k="loc" value="' + esc(l.loc || '') + '"></td><td><input data-n="' + i + '" data-k="uom" list="dl_u" value="' + esc(l.uom) + '"></td><td><input class="num" data-n="' + i + '" data-k="rate" inputmode="decimal" value="' + esc(l.rate == null ? '' : l.rate) + '"></td><td><button class="btn sm r" data-ndel="' + i + '">✕</button></td></tr>').join('') +
-    '</tbody></table></div><div class="sub" style="margin-top:8px">الخدمة والوحدة والحرارة بتقترح من القائمة وانت بتكتب · الحرارة وموقع التخزين اختياريين</div></div>' +
+    '<div class="card"><h3>الخدمات والأسعار<span class="sp" style="flex:1"></span><button class="btn sm" id="n_paste">📋 لصق من Excel</button><button class="btn sm" id="n_add">+ سطر</button></h3><div style="overflow:auto" dir="ltr"><table class="lines" style="table-layout:fixed;min-width:980px"><thead><tr><th style="width:30px">#</th><th>Service</th><th>Description</th><th style="width:105px">Temp</th><th style="width:130px">Storage Location</th><th style="width:120px">UOM</th><th style="width:95px">Rate (JOD)</th><th style="width:140px">From → To</th><th style="width:40px"></th></tr></thead><tbody>' +
+    st.lines.map((l, i) => '<tr class="' + lineCls(l) + '"><td>' + (i + 1) + '</td><td><input data-n="' + i + '" data-k="service" list="dl_s" value="' + esc(l.service) + '" placeholder="الخدمة…"></td><td><input data-n="' + i + '" data-k="desc" value="' + esc(l.desc) + '"></td><td><input data-n="' + i + '" data-k="temp" list="dl_t" value="' + esc(l.temp || '') + '"></td><td><input data-n="' + i + '" data-k="loc" value="' + esc(l.loc || '') + '"></td><td><input data-n="' + i + '" data-k="uom" list="dl_u" value="' + esc(l.uom) + '"></td><td><input class="num" data-n="' + i + '" data-k="rate" inputmode="decimal" value="' + esc(l.rate == null ? '' : l.rate) + '"></td><td><input type="date" data-n="' + i + '" data-k="from" value="' + esc(l.from || '') + '" title="من (فاضي = مع العقد)"><input type="date" data-n="' + i + '" data-k="to" value="' + esc(l.to || '') + '" title="إلى (فاضي = مع العقد)" style="margin-top:3px"></td><td><button class="btn sm r" data-ndel="' + i + '">✕</button></td></tr>').join('') +
+    '</tbody></table></div><div class="sub" style="margin-top:8px">الخدمة والوحدة والحرارة بتقترح من القائمة وانت بتكتب · الحرارة وموقع التخزين اختياريين<br>From → To: فاضي يعني «مع العقد». حط تاريخ نهاية لغرفة أو خدمة انتهت بنص العقد، أو تاريخ بداية لخدمة انضافت بعد بدايته. السطر المنتهي بيضل محفوظ ومشطوب.</div></div>' +
     '<div class="row"><button class="btn g" id="n_save">' + (ed ? 'حفظ التعديل' : 'حفظ العقد') + '</button>' + (ed ? '' : '<button class="btn" id="n_save2">حفظ وإضافة عقد ثاني</button>') + '<button class="btn r" id="n_x">إلغاء</button></div></div>' +
     '<div>' + (ed ? '' : '<div class="card"><h3>العقد الموقّع</h3><div class="drop" id="n_drop" style="padding:18px"><div class="ic">⬆</div><div style="font-weight:700">ارفع نسخة العقد (PDF أو صورة)</div><div style="font-size:12px;color:var(--mut)" id="n_fn">اختياري · بينحفظ على بطاقة العقد</div></div></div>') +
     '<div class="card"><h3>ملاحظات</h3><textarea class="inp" id="n_notes" rows="3" placeholder="أي ملاحظة على العقد…">' + esc(F.notes) + '</textarea></div>' +
@@ -583,8 +655,9 @@ async function vNewContract() {
     '<div class="info">العقود القديمة ما بتمر على موافقة، لأنها موقّعة أصلاً. وبتطلع بقائمة العقود وتنبيهات نهاية العقد زي أي عقد.</div></div></div>';
     bind();
   };
+  const lineCls = l => { const n = Date.now(), t = l.to ? new Date(l.to).getTime() : 0, f = l.from ? new Date(l.from).getTime() : 0, cs = start ? new Date(start).getTime() : 0; return t && t < n - 432e5 ? 'lend' : (f && cs && f > cs + 432e5 ? 'ladd' : ''); };
   let file = null; const F = { cust: src ? src.Customer : '', q: src ? src.QuoteRef || '' : '', notes: ed ? ed.Notes || '' : '', st: ed ? ed.Status : 'active' };
-  const collect = () => { start = $('#n_s').value; end = $('#n_e').value; open = $('#n_open').checked; F.cust = $('#n_cust').value; F.q = $('#n_q').value; F.notes = $('#n_notes').value; const so = $('#app [data-st].on'); if (so) F.st = so.dataset.st; app.querySelectorAll('[data-n]').forEach(el => { st.lines[+el.dataset.n][el.dataset.k] = el.value; }); st.ins = readIns('n_ins_', st.ins); };
+  const collect = () => { st.mb = mbRead('n_mb_'); start = $('#n_s').value; end = $('#n_e').value; open = $('#n_open').checked; F.cust = $('#n_cust').value; F.q = $('#n_q').value; F.notes = $('#n_notes').value; const so = $('#app [data-st].on'); if (so) F.st = so.dataset.st; app.querySelectorAll('[data-n]').forEach(el => { st.lines[+el.dataset.n][el.dataset.k] = el.value; }); st.ins = readIns('n_ins_', st.ins); };
   const left = () => { const o = $('#n_open').checked, e = $('#n_e').value, s = $('#n_s').value; $('#n_e').disabled = o;
     let t = ''; if (o) t = 'مفتوح · ما في تنبيه نهاية'; else if (e) { const d = Math.ceil((new Date(e) - Date.now()) / 864e5); t = d < 0 ? 'التاريخ بالماضي' : 'بيخلص بعد ' + d + ' يوم'; if (s) { const m = Math.round((new Date(e) - new Date(s)) / (30.44 * 864e5)); t = (m === 12 ? 'سنة' : m === 24 ? 'سنتين' : m >= 12 && m % 12 === 0 ? (m / 12) + ' سنوات' : m + ' شهر') + ' · ' + t; } }
     $('#n_left').textContent = t; $('#n_left').className = /الماضي/.test(t) ? 'w' : ''; };
@@ -605,8 +678,8 @@ async function vNewContract() {
       const stt = $('#mbox [data-st].on, #app [data-st].on').dataset.st, o = $('#n_open').checked;
       const lines = st.lines.filter(l => l.service || l.rate !== '');
       let id;
-      if (ed) { await D.updateContract(ed.id, { start: $('#n_s').value, end: o ? '' : $('#n_e').value, open: o ? true : false, status: stt, notes: $('#n_notes').value, lines: lines, insurance: st.ins }); id = ed.id; }
-      else { id = await D.createContract({ legacy: true, customerName: $('#n_cust').value.trim(), customerId: src ? src.CustomerId : 0, start: $('#n_s').value, end: $('#n_e').value, open: o, status: stt, quoteRef: $('#n_q').value, notes: $('#n_notes').value, lines: lines, insurance: st.ins, renews: rn ? rn.id : 0 });
+      if (ed) { await D.updateContract(ed.id, { start: $('#n_s').value, end: o ? '' : $('#n_e').value, open: o ? true : false, status: stt, notes: $('#n_notes').value, lines: lines, insurance: st.ins, minBilling: st.mb }); id = ed.id; }
+      else { id = await D.createContract({ legacy: true, customerName: $('#n_cust').value.trim(), customerId: src ? src.CustomerId : 0, start: $('#n_s').value, end: $('#n_e').value, open: o, status: stt, quoteRef: $('#n_q').value, notes: $('#n_notes').value, lines: lines, insurance: st.ins, minBilling: st.mb, renews: rn ? rn.id : 0 });
         if (file) { toast('جارٍ رفع العقد…'); await D.attachContract(id, file, true, true); } }
       toast('انحفظ العقد ✓');
       if (again) { NEWC = null; file = null; location.hash = '#newc'; await route(); } else location.hash = '#c/' + id;
@@ -637,7 +710,7 @@ async function vCustomer(id) {
   app.innerHTML = '<div class="row" style="margin-bottom:12px"><div><h1>' + esc(c.Title) + '</h1><div class="sub" style="margin:0">' + esc([c.NameAr, c.Contact, c.Phone, c.Email].filter(Boolean).join(' · ')) + '</div></div><span class="sp"></span>' + (CAN.write ? '<button class="btn" id="cu_ed">✎ تعديل</button><button class="btn" id="cu_att">📎 إرفاق ملف</button>' : '') + '</div>' +
     (c.Notes ? '<div class="info">' + esc(c.Notes) + '</div>' : '') +
     '<div class="two side"><div><div class="card"><h3>عروض الأسعار</h3>' + quoteTable(g.quotes) + '</div>' +
-    '<div class="card"><h3>العقود</h3>' + (g.contracts.length ? '<table class="t"><tbody>' + g.contracts.map(k => '<tr class="click" data-go="#c/' + k.id + '"><td class="ltr" style="text-align:right">' + esc(k.Title) + '</td><td>' + D.dmy(k.Start) + ' ← ' + (k.open ? 'مفتوح' : D.dmy(k.End)) + '</td><td>' + (k.RenewedBy ? stBadge('renewed', 'تجدّد') : stBadge(k.st, k.stLabel)) + '</td></tr>').join('') + '</tbody></table>' : '<div class="empty">ما في عقود</div>') + '</div></div>' +
+    '<div class="card"><h3>العقود</h3>' + (g.contracts.length ? '<table class="t"><tbody>' + g.contracts.map(k => '<tr class="click" data-go="#c/' + k.id + '"><td class="ltr" style="text-align:right">' + esc(k.Title) + '</td><td>' + D.dmy(k.Start) + ' ← ' + (k.open ? 'مفتوح' : D.dmy(k.End)) + '</td><td>' + st2(k) + '</td></tr>').join('') + '</tbody></table>' : '<div class="empty">ما في عقود</div>') + '</div></div>' +
     '<div><div class="card files"><h3>المرفقات</h3>' + (g.files.length ? g.files.map(f => '<a href="' + esc(f.url) + '" target="_blank">📄 ' + esc(f.name) + '</a>').join('') : '<div class="sub">ما في مرفقات. السجل التجاري والمراسلات بتنرفع هون.</div>') + '</div></div></div>';
   bindGo();
   if ($('#cu_ed')) $('#cu_ed').onclick = () => customerForm(c);
