@@ -52,7 +52,7 @@ table.lines{width:100%;border-collapse:collapse;font-size:13px;direction:ltr}
 .f input.need,.f select.need{border:2px solid #f0a000;background:#fffaf0}
 .f small{display:block;color:var(--green);font-size:11.5px;margin-top:4px}.f small.w{color:#b26a00}
 .f .ro{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--soft);min-height:38px}
-.two{display:grid;grid-template-columns:330px 1fr;gap:18px}
+.two{display:grid;grid-template-columns:330px 1fr;gap:18px}.two.half{grid-template-columns:1fr 1fr}.two.side{grid-template-columns:minmax(0,1fr) 300px}.two>*{min-width:0}.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .drop{border:2px dashed var(--blue);background:#f2f8ff;border-radius:12px;padding:26px;text-align:center;color:var(--blue2);cursor:pointer}
 .drop.over{background:#e2efff}.drop .ic{font-size:30px}
 .fix{padding:0;margin:0}.fix li{list-style:none;padding:7px 0;border-bottom:1px solid #eef2f6;display:flex;gap:8px}.fix li:last-child{border:0}
@@ -119,7 +119,12 @@ table.lines{width:100%;border-collapse:collapse;font-size:13px;direction:ltr}
   #docwrap{position:static;display:block !important;overflow:visible;background:#fff}#docbar{display:none}
   .qdoc{margin:0;box-shadow:none;width:100%}.qdoc .scr{display:none}.qdoc .ftsp{display:block;height:58px}.qdoc .prt{display:block;position:fixed;left:0;right:0;bottom:0}
 }
-@media (max-width:900px){.two{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.grid4,.grid3{grid-template-columns:1fr 1fr}main{padding:14px 10px 60px}.terms .tm{grid-template-columns:24px 1fr}.terms .tm>:nth-child(3){grid-column:2}}
+@media (max-width:900px){.two,.two.half,.two.side{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.grid4,.grid3{grid-template-columns:1fr 1fr}main{padding:14px 10px 60px}.terms .tm{grid-template-columns:24px 1fr}.terms .tm>:nth-child(3){grid-column:2}
+  .top{padding:8px 10px;gap:8px}.nav{order:3;width:100%;overflow-x:auto;flex-wrap:nowrap}.nav a{padding:6px 10px;white-space:nowrap}.lg{font-size:15px}
+  .card{padding:12px;overflow-x:auto}.t{font-size:12.5px}.t td,.t th{padding:7px 6px}.tw .t,.card>.t{min-width:520px}.t td{white-space:normal}
+  #docwrap .qdoc{zoom:.48;margin:10px auto}#docbar{flex-wrap:wrap}h1{font-size:18px}
+  .kpi{padding:12px}.kpi b{font-size:24px}.alerts li{font-size:13px}}
+@media (max-width:420px){.grid4,.grid3{grid-template-columns:1fr}.steps .st{font-size:10.5px;padding:7px 5px}}
 </style>
 </head>
 <body>
@@ -195,7 +200,7 @@ async function vHome() {
   app.innerHTML = '<h1>أهلاً ' + esc(ME.name) + '</h1><div class="sub">' + esc(D.ROLES[ME.role] || '') + (h.delegation.active ? ' · <span class="badge b-amber">التفويض فعّال لغاية ' + esc(h.delegation.to) + '</span>' : '') + '</div>' +
     '<div class="kpis"><div class="kpi" data-go="#approvals"><b>' + h.kpi.pending + '</b><span>بانتظار الموافقة</span></div><div class="kpi" data-go="#quotes"><b>' + h.kpi.atClient + '</b><span>بانتظار رد العميل</span></div>' +
     '<div class="kpi" data-go="#contracts"><b>' + h.kpi.active + '</b><span>عقود سارية</span></div><div class="kpi" data-go="#contracts" style="border-top-color:#f0a000"><b>' + h.kpi.ending + '</b><span>عقود بتخلص قريب</span></div></div>' +
-    '<div class="two" style="grid-template-columns:1fr 1fr"><div class="card"><h3>التنبيهات <span class="badge ' + (h.alerts.length ? 'b-amber' : 'b-green') + '">' + h.alerts.length + '</span></h3>' +
+    '<div class="two half"><div class="card"><h3>التنبيهات <span class="badge ' + (h.alerts.length ? 'b-amber' : 'b-green') + '">' + h.alerts.length + '</span></h3>' +
     (h.alerts.length ? '<ul class="alerts">' + h.alerts.map(a => '<li class="' + a.lvl + '" data-go="#' + (a.type === 'quote' ? 'q' : 'c') + '/' + a.id + '">' + (a.lvl === 'red' ? '⛔' : '⚠') + ' <span>' + esc(a.text) + '</span></li>').join('') + '</ul>' : '<div class="empty">ما في تنبيهات ✓</div>') + '</div>' +
     '<div class="card"><h3>آخر العروض</h3>' + quoteTable(h.recent) + '</div></div>';
   bindGo();
@@ -203,8 +208,8 @@ async function vHome() {
 function bindGo() { app.querySelectorAll('[data-go]').forEach(x => x.onclick = () => location.hash = x.dataset.go); }
 function quoteTable(list) {
   if (!list.length) return '<div class="empty">ما في عروض لسا</div>';
-  return '<table class="t"><thead><tr><th>رقم العرض</th><th>العميل</th><th>التاريخ</th><th>صالح لغاية</th><th>الحالة</th></tr></thead><tbody>' +
-    list.map(x => '<tr class="click" data-go="#q/' + x.id + '"><td class="ltr" style="text-align:right">' + esc(x.Title) + ' · v' + x.Version + '</td><td>' + esc(x.Customer) + '</td><td>' + D.dmy(x.QDate) + '</td><td>' + D.dmy(x.ValidUntil) + '</td><td>' + stBadge(x.st, x.stLabel) + '</td></tr>').join('') + '</tbody></table>';
+  return '<div class="tw"><table class="t"><thead><tr><th>رقم العرض</th><th>العميل</th><th>التاريخ</th><th>صالح لغاية</th><th>الحالة</th></tr></thead><tbody>' +
+    list.map(x => '<tr class="click" data-go="#q/' + x.id + '"><td class="ltr" style="text-align:right">' + esc(x.Title) + ' · v' + x.Version + '</td><td>' + esc(x.Customer) + '</td><td>' + D.dmy(x.QDate) + '</td><td>' + D.dmy(x.ValidUntil) + '</td><td>' + stBadge(x.st, x.stLabel) + '</td></tr>').join('') + '</tbody></table></div>';
 }
 
 // ======================= قائمة العروض =======================
@@ -313,7 +318,7 @@ function drawReview() {
   '<div class="f"><label>يُرسل للموافقة إلى</label><div class="ro" id="r_appr">المدير العام</div><small>تلقائي · المفوّض بفترة التفويض</small></div>' +
   '</div><datalist id="periods"><option>1 Year</option><option>6 Months</option><option>3 Months</option><option>1 Month</option><option>4 Weeks</option></datalist>' +
   '<div class="ins"><span class="badge b-blue">التأمين</span>' + (r.insurance ? '<span class="ltr">0.3% yearly ÷ 12 · Of the declared value · Min 100 JOD/month</span><span class="sp"></span><label style="font-size:12.5px"><input type="checkbox" id="r_ins" checked> بيطلع بالعرض</label>' : '<span>ما في سطر تأمين بالملف · بينطبع شرط «الأسعار لا تشمل التأمين»</span><span class="sp"></span><label style="font-size:12.5px"><input type="checkbox" id="r_ins"> ضيف التأمين</label>') + '</div></div>' +
-  '<div class="card"><h3>أسطر الأسعار <span style="font-weight:400;color:var(--mut);font-size:12px">— اضغط على أي خلية لتعديلها</span><span class="sp" style="flex:1"></span><button class="btn sm" id="ladd">+ سطر</button></h3><div style="overflow:auto">' + linesEditor(r.lines, true) + '</div>' +
+  '<div class="card"><h3>أسطر الأسعار <span style="font-weight:400;color:var(--mut);font-size:12px">— اضغط على أي خلية لتعديلها</span><span class="sp" style="flex:1"></span><button class="btn sm" id="ladd">+ سطر</button></h3><div style="overflow:auto" dir="ltr">' + linesEditor(r.lines, true) + '</div>' +
   (r.cmp.removed.length ? '<div class="sub" style="margin-top:8px;color:var(--red)">أسطر كانت بالنسخة السابقة وانشالت: ' + r.cmp.removed.map(l => esc(l.service + ' · ' + (l.desc || l.uom) + ' (' + money(l.rate) + ')')).join('، ') + '</div>' : '') + '</div>' +
   '<div class="card"><h3>الشروط والأحكام <span style="font-weight:400;color:var(--mut);font-size:12px">— من الملف، والترجمة العربية جاهزة للبنود المعروفة</span></h3>' + termsEditor(r.terms) + '</div>' +
   '<div class="row"><button class="btn p" id="r_prev">معاينة العرض النهائي</button><button class="btn g" id="r_send">إرسال للموافقة ←</button><button class="btn" id="r_draft">حفظ كمسودة</button><button class="btn r" id="r_cancel">إلغاء</button></div></div></div>';
@@ -424,10 +429,10 @@ async function vQuote(id) {
     (a.newVersion ? '<a class="btn" href="#upload">⬆ رفع نسخة معدّلة</a>' : '') +
     (!a.approve && a.approveWhy && x.Status === 'pending' ? '<span class="sub" style="margin:0">' + esc(a.approveWhy) + '</span>' : '') +
     '</div></div>' +
-    '<div class="two" style="grid-template-columns:1fr 300px"><div>' +
+    '<div class="two side"><div>' +
     '<div class="card"><h3>البيانات</h3><div class="grid4"><div class="f"><label>صالح لغاية</label><div class="ro">' + D.dmy(x.ValidUntil) + '</div></div><div class="f"><label>بداية العقد</label><div class="ro">' + (x.StartDate ? D.dmy(x.StartDate) : '—') + '</div></div><div class="f"><label>مدة العقد</label><div class="ro">' + esc(x.Period || '—') + '</div></div><div class="f"><label>الحد الأدنى للفوترة</label><div class="ro">' + esc(x.MinBilling || '—') + '</div></div></div>' +
     '<div class="ins"><span class="badge b-blue">التأمين</span><span>' + (d.insurance ? '<span class="ltr">0.3% yearly ÷ 12 · Of the declared value · Min 100 JOD/month</span>' : 'غير مشمول') + '</span></div></div>' +
-    '<div class="card"><h3>أسطر الأسعار (' + lines.length + ')</h3><div style="overflow:auto">' + linesEditor(lines, false) + '</div>' + (g.cmp.removed.length ? '<div class="sub" style="margin-top:8px;color:var(--red)">انشال من النسخة السابقة: ' + g.cmp.removed.map(l => esc(l.service + ' · ' + (l.desc || l.uom) + ' (' + money(l.rate) + ')')).join('، ') + '</div>' : '') + '</div>' +
+    '<div class="card"><h3>أسطر الأسعار (' + lines.length + ')</h3><div style="overflow:auto" dir="ltr">' + linesEditor(lines, false) + '</div>' + (g.cmp.removed.length ? '<div class="sub" style="margin-top:8px;color:var(--red)">انشال من النسخة السابقة: ' + g.cmp.removed.map(l => esc(l.service + ' · ' + (l.desc || l.uom) + ' (' + money(l.rate) + ')')).join('، ') + '</div>' : '') + '</div>' +
     '<div class="card"><h3>الشروط والأحكام</h3>' + (d.terms || []).map((t, i) => '<div class="grid3" style="grid-template-columns:28px 1fr 1fr;border-bottom:1px solid #eef2f6;padding:6px 0;font-size:12.5px"><b style="color:var(--blue)">' + ('0' + (i + 1)).slice(-2) + '</b><div class="ltr">' + esc(t.en) + '</div><div>' + (esc(t.ar) || '<span class="badge b-amber">بدون ترجمة</span>') + '</div></div>').join('') + '</div>' +
     '</div><div><div class="card"><h3>النسخ</h3><ul class="tl">' + g.versions.map(v => '<li>' + (v.id === x.id ? '<b>' : '<a href="#q/' + v.id + '">') + 'نسخة ' + v.version + (v.id === x.id ? '</b>' : '</a>') + ' · ' + stBadge(v.st, v.status) + ' <span>' + v.date + '</span></li>').join('') + '</ul></div>' +
     '<div class="card"><h3>السجل</h3><ul class="tl">' + g.log.map(l => '<li><b>' + esc(l.Title) + '</b><br><span>' + esc(String(l.By || '').replace(/\s*<.*>/, '')) + ' · ' + D.dmy(l.Time) + '</span>' + (l.Details ? '<br><span>' + esc(l.Details) + '</span>' : '') + '</li>').join('') + '</ul></div></div></div>';
@@ -501,8 +506,8 @@ async function vContract(id) {
     (c.Status === 'draft' ? '<div class="cmp">العقد لسا مش ساري. ارفع النسخة الموقّعة لحتى يصير ساري.</div>' : '') +
     (g.renewed ? '<div class="info">تجدّد هاد العقد بالعقد <a href="#c/' + g.renewed.id + '">' + esc(g.renewed.no) + '</a></div>' : '') +
     '<div class="card"><h3>الإجراءات</h3><div class="row">' + (g.canEdit ? '<button class="btn g" id="c_sign">⬆ رفع العقد الموقّع</button><button class="btn" id="c_att">📎 إرفاق ملف</button><button class="btn" id="c_ed">✎ تعديل التواريخ</button>' + (!c.RenewedBy && c.Status === 'active' ? '<button class="btn p" id="c_ren">↻ تجديد</button>' : '') : '') + '<button class="btn" disabled title="بيجهز لما يوصل قالب Word">📝 إنشاء ملف Word (قريباً)</button></div></div>' +
-    '<div class="two" style="grid-template-columns:1fr 300px"><div><div class="card"><h3>البيانات</h3><div class="grid4"><div class="f"><label>البداية</label><div class="ro">' + D.dmy(c.Start) + '</div></div><div class="f"><label>النهاية</label><div class="ro">' + D.dmy(c.End) + '</div></div><div class="f"><label>العرض</label><div class="ro ltr" style="text-align:right">' + esc(c.QuoteRef || '—') + '</div></div><div class="f"><label>العقد الموقّع</label><div class="ro">' + (c.SignedUrl ? '<a href="' + esc(c.SignedUrl) + '" target="_blank">فتح</a>' : '—') + '</div></div></div>' + (c.Notes ? '<div class="sub" style="margin-top:10px">' + esc(c.Notes) + '</div>' : '') + '</div>' +
-    (q ? '<div class="card"><h3>الأسعار (من العرض ' + esc(q.Title) + ' v' + q.Version + ')</h3><div style="overflow:auto">' + linesEditor(q.data.lines || [], false) + '</div></div>' : '') +
+    '<div class="two side"><div><div class="card"><h3>البيانات</h3><div class="grid4"><div class="f"><label>البداية</label><div class="ro">' + D.dmy(c.Start) + '</div></div><div class="f"><label>النهاية</label><div class="ro">' + D.dmy(c.End) + '</div></div><div class="f"><label>العرض</label><div class="ro ltr" style="text-align:right">' + esc(c.QuoteRef || '—') + '</div></div><div class="f"><label>العقد الموقّع</label><div class="ro">' + (c.SignedUrl ? '<a href="' + esc(c.SignedUrl) + '" target="_blank">فتح</a>' : '—') + '</div></div></div>' + (c.Notes ? '<div class="sub" style="margin-top:10px">' + esc(c.Notes) + '</div>' : '') + '</div>' +
+    (q ? '<div class="card"><h3>الأسعار (من العرض ' + esc(q.Title) + ' v' + q.Version + ')</h3><div style="overflow:auto" dir="ltr">' + linesEditor(q.data.lines || [], false) + '</div></div>' : '') +
     '</div><div><div class="card files"><h3>الملفات</h3>' + (g.files.length ? g.files.map(f => '<a href="' + esc(f.url) + '" target="_blank">📄 ' + esc(f.name) + '</a>').join('') : '<div class="sub">ما في ملفات</div>') + '</div>' +
     '<div class="card"><h3>السجل</h3><ul class="tl">' + g.log.map(l => '<li><b>' + esc(l.Title) + '</b><br><span>' + esc(String(l.By || '').replace(/\s*<.*>/, '')) + ' · ' + D.dmy(l.Time) + '</span></li>').join('') + '</ul></div></div></div>';
   if ($('#c_doc')) $('#c_doc').onclick = () => showDoc(q);
@@ -537,7 +542,7 @@ async function vCustomer(id) {
   const g = await D.getCustomer(id); const c = g.customer;
   app.innerHTML = '<div class="row" style="margin-bottom:12px"><div><h1>' + esc(c.Title) + '</h1><div class="sub" style="margin:0">' + esc([c.NameAr, c.Contact, c.Phone, c.Email].filter(Boolean).join(' · ')) + '</div></div><span class="sp"></span>' + (CAN.write ? '<button class="btn" id="cu_ed">✎ تعديل</button><button class="btn" id="cu_att">📎 إرفاق ملف</button>' : '') + '</div>' +
     (c.Notes ? '<div class="info">' + esc(c.Notes) + '</div>' : '') +
-    '<div class="two" style="grid-template-columns:1fr 320px"><div><div class="card"><h3>عروض الأسعار</h3>' + quoteTable(g.quotes) + '</div>' +
+    '<div class="two side"><div><div class="card"><h3>عروض الأسعار</h3>' + quoteTable(g.quotes) + '</div>' +
     '<div class="card"><h3>العقود</h3>' + (g.contracts.length ? '<table class="t"><tbody>' + g.contracts.map(k => '<tr class="click" data-go="#c/' + k.id + '"><td class="ltr" style="text-align:right">' + esc(k.Title) + '</td><td>' + D.dmy(k.Start) + ' ← ' + D.dmy(k.End) + '</td><td>' + (k.RenewedBy ? stBadge('renewed', 'تجدّد') : stBadge(k.st, k.stLabel)) + '</td></tr>').join('') + '</tbody></table>' : '<div class="empty">ما في عقود</div>') + '</div></div>' +
     '<div><div class="card files"><h3>المرفقات</h3>' + (g.files.length ? g.files.map(f => '<a href="' + esc(f.url) + '" target="_blank">📄 ' + esc(f.name) + '</a>').join('') : '<div class="sub">ما في مرفقات. السجل التجاري والمراسلات بتنرفع هون.</div>') + '</div></div></div>';
   bindGo();
