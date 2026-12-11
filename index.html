@@ -286,9 +286,9 @@ table.lines{width:100%;border-collapse:collapse;font-size:13px;direction:ltr}
 <input type="file" id="filepick" accept="application/pdf" hidden>
 <input type="file" id="anypick" hidden>
 
-<script src="config.js?v=18"></script>
+<script src="config.js?v=19"></script>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.39.0/lib/msal-browser.min.js"></script>
-<script src="sap-parse.js?v=18"></script>
+<script src="sap-parse.js?v=19"></script>
 <script>/* أنظمة مونة · شاشة إعدادات الإيميلات (مشتركة بين الأنظمة) */
 (function () {
   var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -359,7 +359,8 @@ table.lines{width:100%;border-collapse:collapse;font-size:13px;direction:ltr}
   };
 })();
 </script>
-<script src="contracts-data.js?v=18"></script>
+<script src="contracts-mail.js?v=19"></script>
+<script src="contracts-data.js?v=19"></script>
 <script>
 (function () {
 'use strict';
@@ -1037,7 +1038,7 @@ async function vSettings() {
       { k: 'daily', label: 'الملخّص اليومي', when: 'يومي بوقت الملخّص', tokens: ['@gm', '@sales'], def: { on: true, to: ['@gm'] } },
       { k: 'signed', label: 'عقد انرفع موقّع', when: 'فوري · لما تنرفع النسخة الموقّعة', tokens: ['@gm', '@sales'], def: { on: false, to: [] } },
       { k: 'expiring', label: 'عرض صلاحيته بتخلص', when: 'يومي · حسب «تنبيه قرب انتهاء صلاحية العرض»', tokens: ['@owner'], def: { on: false, to: ['@owner'] } }],
-    hint: 'حط الإيميل العام كمستخدم بالنظام بصلاحية «العمليات» عشان يقدر يقرأ البيانات.', save: m => D.saveSettings(m) }); } catch (e) { console.error(e); }
+    hint: 'إيميلات الموافقات والعقد الموقّع بتطلع فوراً من النظام لحظة الضغط، وإذا ما زبطت بيبعثها المرسل خلال ربع ساعة. حط الإيميل العام كمستخدم بالنظام بصلاحية «العمليات».', save: m => D.saveSettings(m) }); } catch (e) { console.error(e); }
   $('#s_save').onclick = ev => run(async () => { const o = {}; app.querySelectorAll('[data-s]').forEach(i => o[i.dataset.s] = i.value); await D.saveSettings(o); toast('انحفظت الإعدادات ✓'); }, ev.target);
   $('#s_log').onclick = ev => run(async () => { const l = await D.recentLog(); $('#s_logv').innerHTML = '<table class="t" style="margin-top:10px"><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>التفاصيل</th></tr></thead><tbody>' + l.map(x => '<tr><td>' + D.dmy(x.Time) + ' ' + new Date(x.Time).toTimeString().slice(0, 5) + '</td><td>' + esc(String(x.By || '').replace(/\s*<.*>/, '')) + '</td><td>' + esc(x.Title) + '</td><td style="font-size:12px">' + esc(x.Details || '') + '</td></tr>').join('') + '</tbody></table>'; }, ev.target);
 }

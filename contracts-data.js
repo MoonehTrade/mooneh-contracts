@@ -228,6 +228,32 @@
     try { await create('log', { Title: txt(action, 200), By: user ? user.name + ' <' + user.email + '>' : '', Time: iso(Date.now()), RefType: refType || '', RefId: refId || 0, Details: details || '' }); } catch (e) { /* السجل ما بيوقّف العملية */ }
   }
 
+  // ===================== الإيميلات الفورية (من الإيميل العام، Send As) =====================
+  const MAIL_LABEL = { req: 'طلب موافقة', res: 'نتيجة الموافقة', signed: 'عقد انرفع موقّع' };
+  async function mailToken() {
+    if (TEST) return 'test';
+    return (await msalApp.acquireTokenSilent({ scopes: ['Mail.Send.Shared'], account: account })).accessToken; // بدون تحويل صفحة
+  }
+  async function mailNow(kind, id) {
+    try {
+      const L = window.CtMailLib; if (!L) return;
+      const s = await settings(true), from = String(s['إيميل · بينبعت من'] || '').trim(); if (!from) return;
+      let cfg = null; try { cfg = JSON.parse(s['إيميل · ' + MAIL_LABEL[kind]] || 'null'); } catch (e) {}
+      cfg = Object.assign({}, L.DEFAULTS[kind], cfg || {}); if (!cfg.on) return;
+      let mail = null, q = null, key = '';
+      if (kind === 'req') { const o = (await pendingApprovals()).filter(x => x.quote.id === Number(id))[0]; if (!o) return; q = o.quote; mail = L._t.reqMail(o); key = 'req:' + q.id + ':' + q.Version; }
+      else if (kind === 'res') { q = decorate(await item('quotes', id)); mail = L._t.resMail(q); key = 'res:' + q.id + ':' + q.Version; }
+      else if (kind === 'signed') { const c = cDecorate(await item('contracts', id)); mail = L._t.signedMail(c); key = 'signed:' + c.id; }
+      if (!mail) return;
+      const to = Array.from(new Set(L.resolve(cfg.to, { users: await items('users'), dlg: await delegation() }, q).map(x => String(x).trim().toLowerCase()).filter(x => /@/.test(x))));
+      if (!to.length) return;
+      const r = await fetch(GRAPH + '/users/' + encodeURIComponent(from) + '/sendMail', { method: 'POST', headers: { Authorization: 'Bearer ' + await mailToken(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: { subject: mail.subject, body: { contentType: 'HTML', content: mail.html }, toRecipients: to.map(a => ({ emailAddress: { address: a } })) }, saveToSentItems: true }) });
+      if (!r.ok) throw new Error('sendMail ' + r.status);
+      await log('إيميل: ' + key, 'mail', Number(id) || 0, to.join(', '));
+    } catch (e) { try { console.warn('الإيميل الفوري ما انبعت، المرسل بيبعثه خلال ربع ساعة:', e && e.message); } catch (x) {} }
+  }
+
   // ===================== الشروط والأحكام =====================
   const TERM_RULES = [
     { re: /seven and a half|7:30/i, en: () => 'Mooneh works from 7:30 AM to 4:30 PM. Any work outside these hours is charged as additional work at the specified rate. Work of less than one hour is counted as a full hour.',
@@ -403,6 +429,7 @@
     if ((dd.terms || []).some(t => !String(t.ar || '').trim())) throw new Error('في شرط بدون ترجمة عربية. عبّي الترجمة قبل الإرسال.');
     await update('quotes', id, { Status: 'pending', SubmittedAt: iso(Date.now()) });
     await log('إرسال عرض ' + x.Title + ' نسخة ' + x.Version + ' للموافقة', 'quote', id, '');
+    mailNow('req', id);
   }
   async function getQuote(id) {
     const x = await item('quotes', id); if (!x) throw new Error('العرض غير موجود.');
@@ -437,6 +464,7 @@
       for (const v of await versionsOf(x.Title)) if (v.id !== x.id && Number(v.Version) < Number(x.Version) && ['approved', 'sent', 'pending', 'draft'].indexOf(v.Status) >= 0) await update('quotes', v.id, { Status: 'superseded' });
     }
     await log((approve ? 'موافقة على' : 'رفض') + ' عرض ' + x.Title + ' نسخة ' + x.Version + (ap.as === 'delegate' ? ' (بالتفويض)' : ''), 'quote', id, txt(note, 500));
+    mailNow('res', id);
   }
   async function markSent(id) {
     need(['sales', 'delegate']);
@@ -568,6 +596,7 @@
     if (signed && keepStatus) { await update('contracts', id, { SignedUrl: up.url }); await log('رفع نسخة العقد الموقّع', 'contract', id, up.name); }
     else if (signed) { await update('contracts', id, { Status: 'active', SignedUrl: up.url }); await log('رفع العقد الموقّع، وصار العقد ساري', 'contract', id, up.name); }
     else await log('إرفاق ملف بالعقد', 'contract', id, up.name);
+    if (signed && !c.SignedUrl) mailNow('signed', id);
     return up;
   }
   async function attachCustomer(id, file) {
