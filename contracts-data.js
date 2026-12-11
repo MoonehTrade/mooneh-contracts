@@ -34,7 +34,7 @@
     log: { name: 'CtLog', cols: [['By', 'text', 0], ['Time', 'dateTime', 1], ['RefType', 'text', 0], ['RefId', 'number', 0], ['Details', 'note', 0]] }
   };
   const SETTINGS_DEFAULTS = [
-    ['المفوّض (إيميل)', 'oday@moonehtrade.com'], ['التفويض من', ''], ['التفويض إلى', ''],
+    ['المفوّض (إيميل)', ''], ['التفويض من', ''], ['التفويض إلى', ''],
     ['صلاحية العرض (يوم)', '15'], ['تنبيه انتظار الموافقة (يوم)', '1'], ['تنبيه قرب انتهاء صلاحية العرض (يوم)', '3'],
     ['تنبيه نهاية العقد (يوم)', '30'], ['التأمين: النسبة الافتراضية %', '0.3'], ['التأمين: الحد الأدنى الافتراضي', '100']
   ];
@@ -746,7 +746,7 @@
     }
     const have = {}; (await items('settings')).forEach(r => have[String(r.Title).trim()] = 1);
     for (const kv of SETTINGS_DEFAULTS) if (!have[kv[0]]) await create('settings', { Title: kv[0], Value: kv[1] });
-    say('تم تجهيز الإعدادات (المفوّض: oday@moonehtrade.com).');
+    say('تم تجهيز الإعدادات.');
     if (!(await items('users')).length) {
       await create('users', { Title: String(account.username).toLowerCase(), Role: 'admin', FullName: account.name || '' });
       say('تمت إضافتك (' + account.username + ') كمسؤول النظام.');

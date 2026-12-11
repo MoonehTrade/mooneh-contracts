@@ -286,10 +286,80 @@ table.lines{width:100%;border-collapse:collapse;font-size:13px;direction:ltr}
 <input type="file" id="filepick" accept="application/pdf" hidden>
 <input type="file" id="anypick" hidden>
 
-<script src="config.js?v=17"></script>
+<script src="config.js?v=18"></script>
 <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.39.0/lib/msal-browser.min.js"></script>
-<script src="sap-parse.js?v=17"></script>
-<script src="contracts-data.js?v=17"></script>
+<script src="sap-parse.js?v=18"></script>
+<script>/* أنظمة مونة · شاشة إعدادات الإيميلات (مشتركة بين الأنظمة) */
+(function () {
+  var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  var K = { from: 'إيميل · بينبعت من', time: 'إيميل · وقت الملخّص', days: 'إيميل · أيام الإرسال', test: 'إيميل · تجربة' };
+  var CSS = '.mm{font-family:inherit;color:#1f2a36;direction:rtl}.mm .mmc{background:#fff;border:1px solid #dfe6ee;border-radius:12px;padding:16px 18px;margin-bottom:14px;color:#1f2a36}' +
+    '.mm h3{margin:0 0 12px;font-size:17px;color:#14263A}.mm .mmg{display:flex;gap:14px;flex-wrap:wrap}.mm .mmf{flex:1;min-width:190px}.mm label.mml{display:block;font-size:12.5px;color:#5b6b7b;margin-bottom:5px}' +
+    '.mm input.mmi{display:block;width:100%!important;height:auto!important;box-sizing:border-box;border:1px solid #cfd9e3;border-radius:8px;padding:9px 11px;font:inherit;font-size:14px;background:#fff!important;color:#1f2a36!important;margin:0!important}' +
+    '.mm .mmd{display:flex;gap:6px;flex-wrap:wrap}.mm .mmd label{display:inline-flex;align-items:center;gap:5px;border:1px solid #cfd9e3;border-radius:16px;padding:5px 11px;font-size:13px;cursor:pointer;background:#fff;color:#1f2a36}.mm .mmd label.on{background:#e6f1fd;border-color:#8bbcf2;color:#0054b1;font-weight:700}.mm .mmd input{display:none!important}' +
+    '.mm table{width:100%;border-collapse:collapse;font-size:14px}.mm th{text-align:right;background:#f1f5f9;padding:8px 10px;color:#5b6b7b;font-weight:600;font-size:12.5px}.mm td{padding:10px;border-bottom:1px solid #edf1f5;vertical-align:middle}' +
+    '.mm .tw{position:relative;display:inline-block;width:40px;height:22px;border-radius:12px;background:#c5ced8;cursor:pointer;border:0;padding:0;flex:none}.mm .tw:after{content:"";position:absolute;top:3px;right:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}.mm .tw.on{background:#067647}.mm .tw.on:after{right:21px}' +
+    '.mm .chip{display:inline-flex;align-items:center;gap:5px;background:#e6f1fd;color:#0054b1;border-radius:14px;padding:3px 10px;font-size:12.5px;margin:2px}.mm .chip.tk{background:#eef0ff;color:#3f3fb0}.mm .chip b{cursor:pointer;font-weight:400;opacity:.7}' +
+    '.mm .mma{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.mm .mma select,.mm .mma input{border:1px solid #cfd9e3;border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;background:#fff!important;color:#1f2a36!important;width:auto!important;height:auto!important;display:inline-block!important;margin:0!important;min-width:150px}' +
+    '.mm .mmb{border:0;border-radius:8px;padding:9px 18px;font:inherit;font-weight:700;cursor:pointer}.mm .mmb.g{background:#067647;color:#fff}.mm .mmb.o{background:#fff;color:#0054b1;border:1px solid #b8d4f5}.mm .mmb.s{padding:6px 12px;background:#0072ed;color:#fff;font-size:13px}' +
+    '.mm .mmh{font-size:12.5px;color:#5b6b7b;line-height:1.8;margin-top:8px}.mm .mmm{margin-right:10px;font-size:13.5px}.mm .mmm.ok{color:#067647}.mm .mmm.err{color:#b42318}.mm .when{font-size:12px;color:#7b8a99}' +
+    '@media(max-width:700px){.mm table,.mm tbody,.mm tr,.mm td{display:block;width:100%}.mm thead{display:none}.mm td{border:0;padding:6px 0}.mm tr{border-bottom:1px solid #edf1f5;padding:8px 0}}';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function parse(v, d) { try { var o = JSON.parse(v || 'null'); if (o && typeof o === 'object') return { on: o.on !== false, to: Array.isArray(o.to) ? o.to.slice() : [] }; } catch (e) {} return { on: d.on, to: d.to.slice() }; }
+  // o: { types:[{k,label,when,def:{on,to},tokens:[]}], tokens:{'@gm':'المدير العام'}, users:[{email,name}], values:{}, defDays:[], defTime, hint, me, canEdit, save(map) }
+  window.MoonehMailUI = function (el, o) {
+    if (!document.getElementById('mm-css')) { var st = document.createElement('style'); st.id = 'mm-css'; st.textContent = CSS; document.head.appendChild(st); }
+    var v = o.values || {}, T = {};
+    o.types.forEach(function (t) { T[t.k] = parse(v['إيميل · ' + t.label], t.def); });
+    var days = String(v[K.days] || (o.defDays || []).join(',')).split(/[,،]\s*/).filter(Boolean);
+    var name = function (x) { if (o.tokens[x]) return o.tokens[x]; var u = (o.users || []).filter(function (u) { return String(u.email).toLowerCase() === String(x).toLowerCase(); })[0]; return u && u.name ? u.name : x; };
+    function draw() {
+      el.innerHTML = '<div class="mm"><div class="mmc"><h3>✉ الإيميلات</h3><div class="mmg">' +
+        '<div class="mmf"><label class="mml">بينبعت من (إيميل عام)</label><input class="mmi" id="mm_from" dir="ltr" placeholder="systems@moonehtrade.com" value="' + esc(v[K.from] || '') + '"></div>' +
+        '<div class="mmf" style="max-width:170px"><label class="mml">وقت الملخّص اليومي</label><input class="mmi" id="mm_time" type="time" value="' + esc(v[K.time] || o.defTime || '08:00') + '"></div></div>' +
+        '<label class="mml" style="margin-top:12px">أيام إرسال الملخّص</label><div class="mmd" id="mm_days">' + DAYS.map(function (d) { var on = days.indexOf(d) >= 0; return '<label class="' + (on ? 'on' : '') + '"><input type="checkbox" value="' + d + '"' + (on ? ' checked' : '') + '>' + d + '</label>'; }).join('') + '</div>' +
+        '<div class="mmh">الإيميلات بتنبعت من الإيميل العام، وبيفحص النظام كل ربع ساعة تقريباً من 7 الصبح لـ 7 المسا. الإيميلات الفورية بتطلع خلال ربع ساعة من الحدث. ' + (o.hint || '') + '</div></div>' +
+        '<div class="mmc"><h3>أنواع الإيميلات ومين بيستلم</h3><table><thead><tr><th style="width:60px">شغّال</th><th>الإيميل</th><th>مين بيستلم</th></tr></thead><tbody>' +
+        o.types.map(function (t) {
+          var c = T[t.k];
+          return '<tr><td><button type="button" class="tw' + (c.on ? ' on' : '') + '" data-tw="' + t.k + '" aria-label="تشغيل"></button></td><td><b>' + esc(t.label) + '</b><div class="when">' + esc(t.when || '') + '</div></td><td>' +
+            (c.to.length ? c.to.map(function (x, i) { return '<span class="chip' + (o.tokens[x] ? ' tk' : '') + '">' + esc(name(x)) + ' <b data-rm="' + t.k + ':' + i + '" title="شيل">✕</b></span>'; }).join('') : '<span style="color:#b42318;font-size:12.5px">ما في مستلمين</span>') +
+            '<div class="mma"><select data-ad="' + t.k + '"><option value="">+ ضيف من القائمة…</option>' +
+            (t.tokens || []).filter(function (x) { return c.to.indexOf(x) < 0; }).map(function (x) { return '<option value="' + esc(x) + '">' + esc(o.tokens[x]) + '</option>'; }).join('') +
+            (o.users || []).filter(function (u) { return c.to.indexOf(String(u.email).toLowerCase()) < 0; }).map(function (u) { return '<option value="' + esc(String(u.email).toLowerCase()) + '">' + esc(u.name ? u.name + ' · ' + u.email : u.email) + '</option>'; }).join('') +
+            '</select><input data-ae="' + t.k + '" dir="ltr" placeholder="أو اكتب إيميل"><button type="button" class="mmb s" data-ab="' + t.k + '">ضيف</button></div></td></tr>';
+        }).join('') + '</tbody></table>' +
+        '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="mmb g" id="mm_save">حفظ</button><button type="button" class="mmb o" id="mm_test">✉ ابعث تجربة إلي</button><span class="mmm" id="mm_msg"></span></div>' +
+        '<div class="mmh">«ابعث تجربة إلي» بيبعتلك نسخة من الإيميلات اليومية الشغّالة على ' + esc(o.me || 'إيميلك') + ' خلال ربع ساعة، حتى لو مش وقتها.</div></div></div>';
+      bind();
+    }
+    function readTop() { v[K.from] = el.querySelector('#mm_from').value.trim(); v[K.time] = el.querySelector('#mm_time').value || '08:00';
+      days = Array.prototype.slice.call(el.querySelectorAll('#mm_days input:checked')).map(function (i) { return i.value; }); }
+    function addTo(k, val) { val = String(val || '').trim().toLowerCase(); if (!val) return; if (!o.tokens[val] && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) { msg('الإيميل مش صحيح: ' + val, true); return; } if (T[k].to.indexOf(val) < 0) T[k].to.push(val); readTop(); draw(); }
+    function msg(t, err) { var m = el.querySelector('#mm_msg'); if (m) { m.textContent = t; m.className = 'mmm ' + (err ? 'err' : 'ok'); } }
+    function map(extra) { readTop(); var out = {}; out[K.from] = v[K.from]; out[K.time] = v[K.time]; out[K.days] = days.join(','); o.types.forEach(function (t) { out['إيميل · ' + t.label] = JSON.stringify(T[t.k]); }); if (extra) Object.keys(extra).forEach(function (k) { out[k] = extra[k]; }); return out; }
+    async function doSave(extra, okText) {
+      var m = map(extra);
+      if (m[K.from] && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m[K.from])) return msg('«بينبعت من» لازم يكون إيميل صحيح', true);
+      if (!days.length) return msg('اختار يوم واحد على الأقل', true);
+      msg('جارٍ الحفظ…'); try { await o.save(m); msg(okText || 'انحفظ ✓'); } catch (e) { msg(e.message || String(e), true); }
+    }
+    function bind() {
+      el.querySelectorAll('#mm_days label').forEach(function (l) { l.onclick = function (e) { e.preventDefault(); var i = l.querySelector('input'); i.checked = !i.checked; l.classList.toggle('on', i.checked); }; });
+      el.querySelectorAll('[data-tw]').forEach(function (b) { b.onclick = function () { var c = T[b.dataset.tw]; c.on = !c.on; b.classList.toggle('on', c.on); }; });
+      el.querySelectorAll('[data-rm]').forEach(function (b) { b.onclick = function () { var p = b.dataset.rm.split(':'); T[p[0]].to.splice(+p[1], 1); readTop(); draw(); }; });
+      el.querySelectorAll('[data-ad]').forEach(function (s) { s.onchange = function () { addTo(s.dataset.ad, s.value); }; });
+      el.querySelectorAll('[data-ab]').forEach(function (b) { b.onclick = function () { addTo(b.dataset.ab, el.querySelector('[data-ae="' + b.dataset.ab + '"]').value); }; });
+      el.querySelectorAll('[data-ae]').forEach(function (i) { i.onkeydown = function (e) { if (e.key === 'Enter') addTo(i.dataset.ae, i.value); }; });
+      el.querySelector('#mm_save').onclick = function () { doSave(); };
+      el.querySelector('#mm_test').onclick = function () { if (!o.me) return msg('ما عرفت إيميلك', true); var x = {}; x[K.test] = JSON.stringify({ to: o.me, at: Date.now() }); doSave(x, 'انحفظ ✓ · التجربة رح توصلك خلال ربع ساعة'); };
+      if (o.canEdit === false) el.querySelectorAll('input,select,button').forEach(function (x) { x.disabled = true; });
+    }
+    draw();
+  };
+})();
+</script>
+<script src="contracts-data.js?v=18"></script>
 <script>
 (function () {
 'use strict';
@@ -943,6 +1013,7 @@ async function vSettings() {
     '<div class="sub" style="margin-top:10px">المبيعات: ترفع العروض وتعمل العقود · المدير العام: يوافق ويرفض · المفوّض: يرفع العروض، ويوافق بفترة التفويض بس، وما بيوافق على عرض هو رفعه · المالية والعمليات: بيشوفوا كل إشي بدون تعديل</div></div>' +
     '<div class="card"><h3>التفويض</h3><div class="grid3">' + sf('المفوّض (إيميل)') + sf('التفويض من', 'يوم/شهر/سنة') + sf('التفويض إلى', 'يوم/شهر/سنة') + '</div></div>' +
     '<div class="card"><h3>المدد والتنبيهات</h3><div class="grid4">' + sf('صلاحية العرض (يوم)') + sf('تنبيه انتظار الموافقة (يوم)') + sf('تنبيه قرب انتهاء صلاحية العرض (يوم)') + sf('تنبيه نهاية العقد (يوم)') + '</div><div class="row" style="margin-top:12px"><button class="btn p" id="s_save">حفظ الإعدادات</button></div></div>' +
+    '<div id="s_mail"></div>' +
     '<div class="card"><h3>ترجمة الشروط</h3><div class="sub">البنود المعروفة بتترجم تلقائياً. أي بند جديد بتترجمه مرة وحدة بشاشة المراجعة وبينحفظ هون، والمرة الجاية بيترجم لحاله.</div>' +
     '<table class="t" style="table-layout:fixed"><thead><tr><th>English</th><th>العربي</th><th style="width:70px"></th></tr></thead><tbody>' + g.rules.map(r => '<tr><td class="ltr wrap" style="font-size:12.5px">' + esc(r.en) + '</td><td data-noi18n dir="rtl" style="font-size:12.5px">' + esc(r.ar) + '</td><td><span class="badge b-gray">ثابت</span></td></tr>').join('') +
     g.terms.map(t => '<tr><td class="ltr wrap" style="font-size:12.5px">' + esc(t.En) + '</td><td data-noi18n dir="rtl" style="font-size:12.5px">' + esc(t.Ar) + '</td><td><button class="btn sm r" data-tdel2="' + t.id + '">حذف</button></td></tr>').join('') + '</tbody></table></div>' +
@@ -959,6 +1030,14 @@ async function vSettings() {
   $('#u_add').onclick = ev => run(async () => { await D.saveUser({ email: $('#u_e').value, name: $('#u_n').value, role: $('#u_r').value }); toast('انحفظ ✓'); route(); }, ev.target);
   app.querySelectorAll('[data-udel]').forEach(b => b.onclick = ev => { if (confirm('حذف المستخدم؟')) run(async () => { await D.deleteUser(+b.dataset.udel); toast('انحذف'); route(); }, ev.target); });
   app.querySelectorAll('[data-tdel2]').forEach(b => b.onclick = ev => run(async () => { await D.deleteTerm(+b.dataset.tdel2); route(); }, ev.target));
+  try { MoonehMailUI($('#s_mail'), { me: ME.email, users: g.users.map(u => ({ email: u.Title, name: u.FullName || '' })), values: s, defDays: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'], defTime: '08:30',
+    tokens: { '@gm': 'المدير العام', '@delegate': 'المفوّض (وقت التفويض)', '@owner': 'اللي رفع العرض', '@sales': 'كل المبيعات' },
+    types: [{ k: 'req', label: 'طلب موافقة', when: 'فوري · لما عرض ينبعت للموافقة', tokens: ['@gm', '@delegate'], def: { on: true, to: ['@gm', '@delegate'] } },
+      { k: 'res', label: 'نتيجة الموافقة', when: 'فوري · لما العرض ينعتمد أو ينرفض', tokens: ['@owner'], def: { on: true, to: ['@owner'] } },
+      { k: 'daily', label: 'الملخّص اليومي', when: 'يومي بوقت الملخّص', tokens: ['@gm', '@sales'], def: { on: true, to: ['@gm'] } },
+      { k: 'signed', label: 'عقد انرفع موقّع', when: 'فوري · لما تنرفع النسخة الموقّعة', tokens: ['@gm', '@sales'], def: { on: false, to: [] } },
+      { k: 'expiring', label: 'عرض صلاحيته بتخلص', when: 'يومي · حسب «تنبيه قرب انتهاء صلاحية العرض»', tokens: ['@owner'], def: { on: false, to: ['@owner'] } }],
+    hint: 'حط الإيميل العام كمستخدم بالنظام بصلاحية «العمليات» عشان يقدر يقرأ البيانات.', save: m => D.saveSettings(m) }); } catch (e) { console.error(e); }
   $('#s_save').onclick = ev => run(async () => { const o = {}; app.querySelectorAll('[data-s]').forEach(i => o[i.dataset.s] = i.value); await D.saveSettings(o); toast('انحفظت الإعدادات ✓'); }, ev.target);
   $('#s_log').onclick = ev => run(async () => { const l = await D.recentLog(); $('#s_logv').innerHTML = '<table class="t" style="margin-top:10px"><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>التفاصيل</th></tr></thead><tbody>' + l.map(x => '<tr><td>' + D.dmy(x.Time) + ' ' + new Date(x.Time).toTimeString().slice(0, 5) + '</td><td>' + esc(String(x.By || '').replace(/\s*<.*>/, '')) + '</td><td>' + esc(x.Title) + '</td><td style="font-size:12px">' + esc(x.Details || '') + '</td></tr>').join('') + '</tbody></table>'; }, ev.target);
 }
