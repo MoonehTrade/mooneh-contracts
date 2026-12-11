@@ -58,7 +58,7 @@
   }
   const normKey = s => String(s || '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim();
   const normName = s => String(s || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').replace(/\b(est|establishment|co|company|ltd|llc|مؤسسة|شركة)\b/g, ' ').replace(/\s+/g, ' ').trim();
-  const lineKey = l => normKey((l.activity || '') + '|' + (l.service || '') + '|' + (l.desc || '') + '|' + (l.commodity || '') + '|' + (l.temp || '') + '|' + (l.period || '') + '|' + (l.uom || ''));
+  const lineKey = l => normKey((l.activity || '') + '|' + (l.service || '') + '|' + (l.desc || '') + '|' + (l.commodity || '') + '|' + (l.temp || '') + '|' + (l.period || '') + '|' + uomPer(l));
 
   // التأمين: rate = النسبة السنوية (0.003 = 0.3%)، min = الحد الأدنى بالشهر، fixed = مبلغ مقطوع بالشهر
   function insDefaults() { const s = setCache || {}; const r = Number(String(s['التأمين: النسبة الافتراضية %'] || '').replace(/[^\d.]/g, '')), m = Number(String(s['التأمين: الحد الأدنى الافتراضي'] || '').replace(/[^\d.]/g, ''));
@@ -285,8 +285,18 @@
   }
 
   // ===================== عروض الأسعار =====================
+  // فصل الوحدة عن فترة الفوترة: "Pallet / Month" → uom: Pallet · per: Month
+  const PER_WORDS = { day: 'Day', daily: 'Day', days: 'Day', week: 'Week', weekly: 'Week', weeks: 'Week', month: 'Month', monthly: 'Month', months: 'Month', year: 'Year', yearly: 'Year', annual: 'Year', years: 'Year' };
+  function splitUom(l) {
+    if (!l || l.per || !l.uom) return l;
+    const m = String(l.uom).match(/^(.*?)\s*\/\s*([A-Za-z]+)\s*$/); if (!m) return l;
+    const p = PER_WORDS[m[2].toLowerCase()]; if (!p || !m[1].trim()) return l;
+    l.uom = m[1].trim(); l.per = p; return l;
+  }
+  const uomPer = l => (l.uom || '') + (l.per ? (l.uom ? ' / ' : '') + l.per : '');
   function decorate(x) {
     try { x.data = JSON.parse(x.Data || '{}'); } catch (e) { x.data = {}; }
+    (x.data.lines || []).forEach(splitUom);
     x.st = x.Status;
     if ((x.Status === 'approved' || x.Status === 'sent') && x.ValidUntil && ms(x.ValidUntil) < Date.now() - DAY / 2) x.st = 'expired';
     x.stLabel = STATUS[x.st] || x.st;
@@ -330,7 +340,7 @@
     const cust = await matchCustomer(parsed.header.customer);
     const qd = parseDmy(parsed.header.date) || new Date();
     const vd = Number(digits(parsed.header.validity).match(/\d+/) || [s['صلاحية العرض (يوم)'] || 15]);
-    const lines = parsed.lines.map(l => Object.assign({}, l));
+    const lines = parsed.lines.map(l => splitUom(Object.assign({}, l)));
     const cmp = compare(lines, prev);
     const terms = await translateTerms(parsed.terms);
     const open = vs.filter(v => v.id !== replaceId && ['draft', 'pending'].indexOf(v.Status) >= 0);
@@ -455,6 +465,7 @@
     const s = setCache || {}; const days = Number(s['تنبيه نهاية العقد (يوم)'] || 30);
     c.st = c.Status; c.open = c.Open === 'Y' && c.Status !== 'ended' && c.Status !== 'cancelled';
     try { c.lines = JSON.parse(c.Lines || 'null'); } catch (e) { c.lines = null; }
+    (c.lines || []).forEach(splitUom);
     try { c.insurance = JSON.parse(c.Insurance || 'null'); } catch (e) { c.insurance = null; }
     if ((c.Status === 'active' || c.Status === 'draft') && !c.open && c.End) { const left = (ms(c.End) - Date.now()) / DAY; c.daysLeft = Math.ceil(left); c.totalDays = Math.max(1, Math.round((ms(c.End) - ms(c.Start)) / DAY));
       if (c.Status === 'active') { if (left < -0.5) c.st = 'ended'; else if (left <= days) c.st = 'ending'; } }
@@ -483,10 +494,10 @@
     return l;
   }
   function quoteLinesForContract(q) {
-    try { const d = JSON.parse(q.Data || '{}'); return (d.lines || []).map(l => ({ service: l.service, desc: [l.commodity, l.desc].filter(Boolean).join(' · '), temp: l.temp || '', loc: l.area || '', uom: l.uom, rate: l.rate, from: '', to: '' })); } catch (e) { return []; }
+    try { const d = JSON.parse(q.Data || '{}'); return (d.lines || []).map(l => ({ service: l.service, desc: [l.commodity, l.desc].filter(Boolean).join(' · '), temp: l.temp || '', loc: l.area || '', uom: l.uom, per: l.per || '', rate: l.rate, from: '', to: '' })).map(splitUom); } catch (e) { return []; }
   }
   function cleanLines(lines) {
-    return (lines || []).map(l => ({ service: txt(l.service, 120), desc: txt(l.desc, 300), temp: txt(l.temp, 60), loc: txt(l.loc, 80), uom: txt(l.uom, 60), from: lineDate(l.from), to: lineDate(l.to), rate: l.rate === '' || l.rate == null ? null : Number(String(l.rate).replace(/[^\d.]/g, '')) }))
+    return (lines || []).map(l => splitUom(Object.assign({}, l))).map(l => ({ service: txt(l.service, 120), desc: txt(l.desc, 300), temp: txt(l.temp, 60), loc: txt(l.loc, 80), uom: txt(l.uom, 60), per: txt(l.per, 30), from: lineDate(l.from), to: lineDate(l.to), rate: l.rate === '' || l.rate == null ? null : Number(String(l.rate).replace(/[^\d.]/g, '')) }))
       .filter(l => l.service || l.rate != null);
   }
   async function createContract(d) {
@@ -542,7 +553,7 @@
     if (d.lines) { const ls = cleanLines(d.lines); if (!ls.length) throw new Error('ضيف خدمة وسعر واحد على الأقل.');
       ls.forEach((l, k) => { if (l.rate == null || !isFinite(l.rate)) throw new Error('السطر ' + (k + 1) + ' بدون سعر صحيح.'); if (l.from && l.to && parseDmy(l.to) < parseDmy(l.from)) throw new Error('السطر ' + (k + 1) + ': تاريخ النهاية قبل البداية.'); });
       const cur = await item('contracts', id); let old = []; try { old = JSON.parse(cur.Lines || '[]') || []; } catch (e) {}
-      const key = l => normKey(l.service + '|' + l.uom + '|' + (l.loc || '') + '|' + (l.temp || ''));
+      const key = l => normKey(l.service + '|' + uomPer(l) + '|' + (l.loc || '') + '|' + (l.temp || ''));
       const om = {}; old.forEach(l => om[key(l)] = l);
       for (const l of ls) { const o = om[key(l)]; if (l.to && (!o || o.to !== l.to)) await log('إنهاء سطر: ' + l.service + (l.loc ? ' · ' + l.loc : '') + ' بتاريخ ' + l.to, 'contract', id, ''); if (l.from && (!o || o.from !== l.from) && old.length) await log('إضافة سطر: ' + l.service + (l.loc ? ' · ' + l.loc : '') + ' من ' + l.from, 'contract', id, ''); }
       f.Lines = JSON.stringify(ls); }
@@ -565,7 +576,7 @@
     await log('إرفاق ملف للعميل', 'customer', id, up.name); return up;
   }
 
-  const LIST_KINDS = { services: 'الخدمات', categories: 'الأصناف', temps: 'درجات الحرارة', locations: 'مواقع التخزين', uoms: 'الوحدات', mbunits: 'وحدات الحد الأدنى للفوترة', periods: 'مدد العقود' };
+  const LIST_KINDS = { services: 'الخدمات', categories: 'الأصناف', temps: 'درجات الحرارة', locations: 'مواقع التخزين', uoms: 'الوحدات', mbunits: 'وحدات الحد الأدنى للفوترة', periods: 'مدد العقود' , billing: 'فترات الفوترة'};
   async function suggestions() { // كل الخيارات من الإعدادات، ما في قيم ثابتة
     await settings();
     const out = {}; Object.keys(LIST_KINDS).forEach(k => out[k] = []);
@@ -588,7 +599,7 @@
 
   // ===================== الرئيسية والتنبيهات =====================
   function priceChange(oldLines, newLines) {
-    const k = l => normKey((l.service || '') + '|' + (l.uom || ''));
+    const k = l => normKey((l.service || '') + '|' + uomPer(l));
     const om = {}; (oldLines || []).forEach(l => { if (l.rate) om[k(l)] = Number(l.rate); });
     const ch = []; (newLines || []).forEach(l => { const o = om[k(l)]; if (o && l.rate) ch.push((Number(l.rate) - o) / o); });
     if (!ch.length) return null; return Math.round(ch.reduce((a, b) => a + b, 0) / ch.length * 1000) / 10;
@@ -754,6 +765,6 @@
     init, signOut, user: () => user, ROLES, STATUS, CSTATUS, dmy, parseDmy, can: () => ({ write: can.write(), settings: can.settings() }),
     home, listQuotes, prepareUpload, saveQuote, updateDraft, submitQuote, getQuote, decide, markSent, clientReply, pendingApprovals,
     customers, getCustomer, saveCustomer, attachCustomer, listContracts, createContract, getContract, updateContract, attachContract,
-    reportsData, suggestions, saveLists, LIST_KINDS, getAdmin, saveSettings, saveUser, deleteUser, saveTerm, deleteTerm, recentLog, setupLists, delegation
+    reportsData, uomPer, splitUom, suggestions, saveLists, LIST_KINDS, getAdmin, saveSettings, saveUser, deleteUser, saveTerm, deleteTerm, recentLog, setupLists, delegation
   };
 })();
