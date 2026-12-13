@@ -17,7 +17,7 @@ const btn = (t, href, kind) => '<a href="' + esc(href) + '" style="display:inlin
 // جدول: cols = [{t:'عنوان', ltr?:bool}], rows = [[html,...]]
 function table(cols, rows, opt) {
   opt = opt || {};
-  if (!rows.length) return p('<span style="color:' + C.mut + '">' + esc(opt.empty || 'ما في') + '</span>');
+  if (!rows.length) return p('<span style="color:' + C.mut + '">' + esc(opt.empty || 'لا يوجد') + '</span>');
   return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:13px;margin:4px 0 14px">' +
     '<tr>' + cols.map(c => '<th align="right" style="background:' + C.head + ';color:#fff;padding:7px 9px;font-weight:bold;' + F + '">' + esc(c.t || c) + '</th>').join('') + '</tr>' +
     rows.map(r => '<tr>' + r.map((v, i) => '<td align="right" style="padding:7px 9px;border-bottom:1px solid ' + C.line + ';' + F + ';color:' + C.ink + '"' + ((cols[i] || {}).ltr ? ' dir="ltr"' : '') + '>' + v + '</td>').join('') + '</tr>').join('') + '</table>';
@@ -38,7 +38,7 @@ function wrap(system, kind, body, settingsUrl) {
     '<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;background:#ffffff;border:1px solid #e1e7ee;border-radius:10px;overflow:hidden" dir="rtl">' +
     '<tr><td style="background:' + C.navy + ';border-bottom:3px solid ' + C.cyan + ';padding:14px 22px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-left:14px"><img src="' + LOGO + '" alt="MOONEH" height="26" style="display:block;height:26px"></td><td style="border-right:1px solid #33475b;padding-right:12px;' + F + '"><div style="color:#fff;font-size:15px;font-weight:bold">' + esc(system) + '</div><div style="color:#9fb3c8;font-size:12.5px">' + esc(kind) + '</div></td></tr></table></td></tr>' +
     '<tr><td style="padding:22px;' + F + ';color:' + C.ink + ';text-align:right">' + body + '</td></tr>' +
-    '<tr><td style="padding:14px 22px;background:#f7f9fb;border-top:1px solid ' + C.line + ';font-size:12px;color:#7b8a99;line-height:1.8;' + F + '">هاد إيميل تلقائي من أنظمة مونة · لا ترد عليه.<br>بتقدر تغيّر الإيميلات اللي بتوصلك من ' + (settingsUrl ? '<a href="' + esc(settingsUrl) + '" style="color:#0054b1">الإعدادات ← الإيميلات</a>' : 'الإعدادات ← الإيميلات') + '.</td></tr>' +
+    '<tr><td style="padding:14px 22px;background:#f7f9fb;border-top:1px solid ' + C.line + ';font-size:12px;color:#7b8a99;line-height:1.8;' + F + '">هذه رسالة تلقائية من أنظمة مونة، يُرجى عدم الرد عليها.<br>يمكنك تعديل الرسائل التي تصلك من: ' + (settingsUrl ? '<a href="' + esc(settingsUrl) + '" style="color:#0054b1">الإعدادات ← الإيميلات</a>' : 'الإعدادات ← الإيميلات') + '.</td></tr>' +
     '</table></td></tr></table></body></html>';
 }
 module.exports = { esc, tag, ltr, h2, h3, p, btn, table, kv, kpis, bar, note, wrap, C };
@@ -50,6 +50,7 @@ const T = require('./tpl');
 const DAY = 864e5, ms = v => v ? new Date(v).getTime() : 0;
 const APP = 'https://moonehtrade.github.io/mooneh-contracts/';
 const SYS = 'عروض الأسعار والعقود';
+const dayW = n => { n = Number(n); return n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : (n >= 3 && n <= 10) ? n + ' أيام' : n + ' يوماً'; };
 const money = n => (n == null || n === '' || !isFinite(Number(n))) ? '—' : Number(n).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const dmy = v => { if (!v) return ''; const d = new Date(v); return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear(); };
 const uomPer = l => (l.uom || '') + (l.per ? (l.uom ? ' / ' : '') + l.per : '');
@@ -72,36 +73,36 @@ function reqMail(o) {
   const x = o.quote, ls = x.data.lines || [], ch = ls.filter(l => l.old != null || l.isNew);
   const rows = ch.map(l => [T.ltr(l.service), T.ltr(uomPer(l)), l.isNew ? '—' : money(l.old),
     '<b>' + money(l.rate) + '</b> ' + (l.isNew ? T.tag('جديد', 'blue') : Number(l.rate) > Number(l.old) ? T.tag('▲ ' + Math.round((l.rate - l.old) / l.old * 100) + '%', 'green') : T.tag('▼ ' + Math.round((l.old - l.rate) / l.old * 100) + '%', 'red'))]);
-  const removed = (o.cmp.removed || []).map(l => [T.ltr(l.service), T.ltr(uomPer(l)), money(l.rate), T.tag('انشال', 'gray')]);
-  const body = T.tag('بانتظار موافقتك', 'amber') + '<div style="height:10px"></div>' + T.h2('عرض سعر بحاجة موافقة') +
-    T.p('رفع <b>' + T.esc(x.CreatedByName || x.CreatedBy || '') + '</b> عرض سعر وبعثه للموافقة.') +
+  const removed = (o.cmp.removed || []).map(l => [T.ltr(l.service), T.ltr(uomPer(l)), money(l.rate), T.tag('محذوف', 'gray')]);
+  const body = T.tag('بانتظار موافقتك', 'amber') + '<div style="height:10px"></div>' + T.h2('عرض سعر بحاجة إلى موافقة') +
+    T.p('قام <b>' + T.esc(x.CreatedByName || x.CreatedBy || '') + '</b> برفع عرض سعر وإرساله للموافقة.') +
     T.kv([['رقم العرض', '<b>' + T.esc(x.Title) + '</b> · النسخة ' + x.Version], ['العميل', T.esc(x.Customer)],
-      ['عدد الأسطر', ls.length + ' سطر · ' + (x.data.insurance ? 'مع تأمين' : 'بدون تأمين')], ['صالح لغاية', dmy(x.ValidUntil)]]) +
-    (o.prev ? T.h3('شو تغيّر عن النسخة ' + o.prev.version) + T.table([{ t: 'الخدمة' }, { t: 'الوحدة' }, { t: 'كان' }, { t: 'صار' }], rows.concat(removed), { empty: 'ما تغيّرت الأسعار عن النسخة السابقة' }) : '') +
-    '<div style="margin-top:8px">' + T.btn('✓ افتح ووافق', APP + '#approvals', 'g') + T.btn('شوف العرض كامل', APP + '#q/' + x.id, 'o') + '</div>' +
-    T.p('<span style="font-size:12.5px;color:#7b8a99">الموافقة أو الرفض بتصير من جوّا النظام، مش من الإيميل.</span>');
+      ['عدد الأسطر', ls.length + ' سطر · ' + (x.data.insurance ? 'مع تأمين' : 'بدون تأمين')], ['صالح حتى', dmy(x.ValidUntil)]]) +
+    (o.prev ? T.h3('التغييرات عن النسخة ' + o.prev.version) + T.table([{ t: 'الخدمة' }, { t: 'الوحدة' }, { t: 'السابق' }, { t: 'الجديد' }], rows.concat(removed), { empty: 'لم تتغير الأسعار عن النسخة السابقة' }) : '') +
+    '<div style="margin-top:8px">' + T.btn('✓ افتح العرض ووافق عليه', APP + '#approvals', 'g') + T.btn('اطّلع على العرض كاملاً', APP + '#q/' + x.id, 'o') + '</div>' +
+    T.p('<span style="font-size:12.5px;color:#7b8a99">تتم الموافقة أو الرفض من داخل النظام، وليس من خلال البريد الإلكتروني.</span>');
   return { subject: '⏳ عرض سعر بانتظار موافقتك · ' + x.Title + ' · ' + x.Customer, html: T.wrap(SYS, 'طلب موافقة', body, APP + '#settings') };
 }
 function resMail(x) {
   const ok = x.Status !== 'rejected';
   const body = (ok ? T.tag('معتمد', 'green') : T.tag('مرفوض', 'red')) + '<div style="height:10px"></div>' +
-    T.h2(ok ? 'انعتمد عرضك' : 'انرفض عرضك') +
-    T.p('العرض <b>' + T.esc(x.Title) + ' v' + x.Version + '</b> لـ' + T.esc(x.Customer) + (ok ? ' صار معتمد وجاهز ينبعت للعميل.' : '.')) +
-    T.kv([[ok ? 'وافق' : 'رفض', T.esc(x.DecidedByName || x.DecidedBy || '') + (x.DecidedAs === 'delegate' ? ' (بالتفويض)' : '') + ' · ' + dmy(x.DecidedAt)]]
-      .concat(ok ? [['صالح لغاية', dmy(x.ValidUntil)]] : [['سبب الرفض', T.esc(x.DecisionNote || x.Note || '—')]])) +
-    (ok ? T.btn('افتح العرض واطبعه', APP + '#q/' + x.id) : T.btn('عدّل وارفع نسخة جديدة', APP + '#q/' + x.id));
-  return { subject: (ok ? '✓ انعتمد عرضك · ' : '✕ انرفض عرضك · ') + x.Title + ' · ' + x.Customer, html: T.wrap(SYS, 'نتيجة الموافقة', body, APP + '#settings') };
+    T.h2(ok ? 'تم اعتماد عرضك' : 'تم رفض عرضك') +
+    T.p('العرض <b>' + T.esc(x.Title) + ' v' + x.Version + '</b> للعميل ' + T.esc(x.Customer) + (ok ? ' أصبح معتمداً وجاهزاً للإرسال إلى العميل.' : ' تم رفضه.')) +
+    T.kv([[ok ? 'وافق عليه' : 'رفضه', T.esc(x.DecidedByName || x.DecidedBy || '') + (x.DecidedAs === 'delegate' ? ' (بالتفويض)' : '') + ' · ' + dmy(x.DecidedAt)]]
+      .concat(ok ? [['صالح حتى', dmy(x.ValidUntil)]] : [['سبب الرفض', T.esc(x.DecisionNote || x.Note || '—')]])) +
+    (ok ? T.btn('افتح العرض واطبعه', APP + '#q/' + x.id) : T.btn('عدّل العرض وارفع نسخة جديدة', APP + '#q/' + x.id));
+  return { subject: (ok ? '✓ تم اعتماد عرضك · ' : '✕ تم رفض عرضك · ') + x.Title + ' · ' + x.Customer, html: T.wrap(SYS, 'نتيجة الموافقة', body, APP + '#settings') };
 }
 function signedMail(c) {
-  const body = T.tag('موقّع', 'green') + '<div style="height:10px"></div>' + T.h2('انرفعت النسخة الموقّعة من عقد') +
+  const body = T.tag('موقّع', 'green') + '<div style="height:10px"></div>' + T.h2('تم رفع النسخة الموقّعة من العقد') +
     T.kv([['رقم العقد', '<b>' + T.esc(c.Title) + '</b>'], ['العميل', T.esc(c.Customer)], ['المدة', dmy(c.Start) + ' ← ' + (c.open ? 'مفتوح' : dmy(c.End))]]) + T.btn('افتح العقد', APP + '#c/' + c.id);
   return { subject: '✍ عقد موقّع · ' + c.Title + ' · ' + c.Customer, html: T.wrap(SYS, 'عقد موقّع', body, APP + '#settings') };
 }
 function expiringMail(list) {
-  const body = T.h2('عروض صلاحيتها بتخلص قريب') + T.p('هاي عروضك المعتمدة اللي ما رد عليها العميل لسا وصلاحيتها قرّبت تخلص:') +
-    T.table([{ t: 'العرض' }, { t: 'العميل' }, { t: 'صالح لغاية' }, { t: 'باقي' }], list.map(x => [T.esc(x.Title + ' v' + x.Version), T.esc(x.Customer), dmy(x.ValidUntil), '<b style="color:#b42318">' + x.left + ' يوم</b>'])) +
+  const body = T.h2('عروض تنتهي صلاحيتها قريباً') + T.p('فيما يلي عروضك المعتمدة التي لم يرد عليها العميل بعد، وقد اقترب انتهاء صلاحيتها:') +
+    T.table([{ t: 'العرض' }, { t: 'العميل' }, { t: 'صالح حتى' }, { t: 'المتبقي' }], list.map(x => [T.esc(x.Title + ' v' + x.Version), T.esc(x.Customer), dmy(x.ValidUntil), '<b style="color:#b42318">' + dayW(x.left) + '</b>'])) +
     T.btn('افتح عروض الأسعار', APP + '#quotes');
-  return { subject: '⏰ عروض صلاحيتها بتخلص قريب (' + list.length + ')', html: T.wrap(SYS, 'تنبيه صلاحية العروض', body, APP + '#settings') };
+  return { subject: '⏰ عروض تنتهي صلاحيتها قريباً (' + list.length + ')', html: T.wrap(SYS, 'تنبيه صلاحية العروض', body, APP + '#settings') };
 }
 function dailyMail(cs, qs, s, now) {
   const live = cs.filter(c => ['active', 'ending', 'open'].indexOf(c.val) >= 0);
@@ -110,15 +111,15 @@ function dailyMail(cs, qs, s, now) {
   const pend = qs.filter(x => x.st === 'pending').sort((a, b) => ms(a.SubmittedAt) - ms(b.SubmittedAt));
   const unsigned = live.filter(c => c.Status === 'draft' || c.noFile);
   const ren = c => { const q = qs.filter(x => Number(x.CustomerId) === Number(c.CustomerId) && ['pending', 'approved', 'sent'].indexOf(x.st) >= 0 && ms(x.Created || x.QDate) > ms(c.Start)).sort((a, b) => ms(b.Created) - ms(a.Created))[0];
-    return c.ren ? T.tag('تجدّد ← ' + c.ren.Title, 'green') : q ? T.tag('عرض تجديد: ' + q.stLabel, 'amber') : T.tag('ما في عرض تجديد', 'red'); };
-  const ago = v => { const d = Math.floor((now - ms(v)) / DAY); return d <= 0 ? 'اليوم' : d === 1 ? 'من يوم' : 'من ' + d + ' أيام'; };
+    return c.ren ? T.tag('جُدِّد ← ' + c.ren.Title, 'green') : q ? T.tag('عرض تجديد: ' + q.stLabel, 'amber') : T.tag('لا يوجد عرض تجديد', 'red'); };
+  const ago = v => { const d = Math.floor((now - ms(v)) / DAY); return d <= 0 ? 'اليوم' : 'منذ ' + dayW(d); };
   const body = T.h2('ملخّص العقود والعروض') +
-    T.kpis([[live.length, 'عقد ساري'], [ending.length, 'بتخلص خلال ' + endDays + ' يوم', ending.length ? 'w' : ''], [pend.length, 'بانتظار الموافقة', pend.length ? 'w' : ''], [unsigned.length, 'بانتظار التوقيع', unsigned.length ? 'r' : '']]) +
-    T.h3('⏰ عقود بتخلص خلال ' + endDays + ' يوم') + T.table([{ t: 'العقد' }, { t: 'العميل' }, { t: 'بيخلص' }, { t: 'التجديد' }],
-      ending.map(c => [T.esc(c.Title), T.esc(c.Customer), (c.daysLeft <= 7 ? '<b style="color:#b42318">' : '<b>') + (c.daysLeft === 0 ? 'اليوم' : 'بعد ' + c.daysLeft + ' يوم') + '</b> · ' + dmy(c.End), ren(c)]), { empty: 'ما في عقود بتخلص بهالفترة' }) +
-    T.h3('⏳ عروض بانتظار الموافقة') + T.table([{ t: 'العرض' }, { t: 'العميل' }, { t: 'انبعت' }], pend.map(x => [T.esc(x.Title + ' v' + x.Version), T.esc(x.Customer), ago(x.SubmittedAt)]), { empty: 'ما في عروض بتستنى' }) +
-    T.h3('✍ عقود بانتظار التوقيع أو النسخة الموقّعة مش مرفوعة') + T.table([{ t: 'العقد' }, { t: 'العميل' }, { t: 'الوضع' }],
-      unsigned.map(c => [T.esc(c.Title), T.esc(c.Customer), c.Status === 'draft' ? T.tag('بانتظار التوقيع', 'amber') : T.tag('النسخة مش مرفوعة', 'gray')]), { empty: 'كل العقود السارية موقّعة ✓' }) +
+    T.kpis([[live.length, 'عقد ساري'], [ending.length, 'تنتهي خلال ' + dayW(endDays), ending.length ? 'w' : ''], [pend.length, 'بانتظار الموافقة', pend.length ? 'w' : ''], [unsigned.length, 'بانتظار التوقيع', unsigned.length ? 'r' : '']]) +
+    T.h3('⏰ عقود تنتهي خلال ' + dayW(endDays)) + T.table([{ t: 'العقد' }, { t: 'العميل' }, { t: 'تاريخ الانتهاء' }, { t: 'التجديد' }],
+      ending.map(c => [T.esc(c.Title), T.esc(c.Customer), (c.daysLeft <= 7 ? '<b style="color:#b42318">' : '<b>') + (c.daysLeft === 0 ? 'اليوم' : 'بعد ' + dayW(c.daysLeft)) + '</b> · ' + dmy(c.End), ren(c)]), { empty: 'لا توجد عقود تنتهي خلال هذه الفترة' }) +
+    T.h3('⏳ عروض بانتظار الموافقة') + T.table([{ t: 'العرض' }, { t: 'العميل' }, { t: 'تاريخ الإرسال' }], pend.map(x => [T.esc(x.Title + ' v' + x.Version), T.esc(x.Customer), ago(x.SubmittedAt)]), { empty: 'لا توجد عروض بانتظار الموافقة' }) +
+    T.h3('✍ عقود بانتظار التوقيع أو لم تُرفع نسختها الموقّعة') + T.table([{ t: 'العقد' }, { t: 'العميل' }, { t: 'الوضع' }],
+      unsigned.map(c => [T.esc(c.Title), T.esc(c.Customer), c.Status === 'draft' ? T.tag('بانتظار التوقيع', 'amber') : T.tag('لم تُرفع النسخة الموقّعة', 'gray')]), { empty: 'كل العقود السارية موقّعة ✓' }) +
     T.btn('افتح نظام العقود', APP);
   return { subject: '📋 ملخّص العقود اليومي · ' + dmy(now), html: T.wrap(SYS, 'الملخّص اليومي', body, APP + '#settings') };
 }
