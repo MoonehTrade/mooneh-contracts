@@ -152,7 +152,7 @@
       }
       rows.push(...pageRows);
     }
-    if (!template.has) warnings.push('ما لقيت جدول الأسعار بالملف');
+    if (!template.has) warnings.push('لم يُعثر على جدول الأسعار في الملف');
     // ------ تنظيف الأسطر
     let insurance = null; const lines = [];
     rows.forEach(r => {
@@ -181,14 +181,14 @@
     const cleanTerms = [];
     let hadTax = false, hadNoIns = false;
     terms.map(t => fix(t).replace(/\s+/g, ' ').trim()).forEach(t => {
-      if (/sales tax/i.test(t)) { hadTax = true; notes.push('شرط الضريبة انشال (بيطلع بالشريط الأصفر)'); return; }
+      if (/sales tax/i.test(t)) { hadTax = true; notes.push('حُذف شرط الضريبة (يظهر في الشريط الأصفر)'); return; }
       if (/do not include insurance/i.test(t)) { hadNoIns = true; return; }
-      if (/public holidays/i.test(t)) { notes.push('شرط العطل الرسمية انشال'); if (/overtime charges/i.test(t)) cleanTerms.push('Overtime charges are included in the invoice at the end of the month.'); return; }
+      if (/public holidays/i.test(t)) { notes.push('حُذف شرط العطل الرسمية'); if (/overtime charges/i.test(t)) cleanTerms.push('Overtime charges are included in the invoice at the end of the month.'); return; }
       if (!/[.)]$/.test(t)) t += '.';
       cleanTerms.push(t);
     });
-    if (!insurance) { cleanTerms.push('The prices listed above do not include insurance.'); notes.push('ما في سطر تأمين، فانضاف شرط «الأسعار لا تشمل التأمين»'); }
-    if (!header.ref) warnings.push('ما لقيت رقم العرض');
+    if (!insurance) { cleanTerms.push('The prices listed above do not include insurance.'); notes.push('لا يوجد سطر تأمين، فأُضيف شرط «الأسعار لا تشمل التأمين»'); }
+    if (!header.ref) warnings.push('لم يُعثر على رقم العرض');
     return {
       template: template.name || '?', header: {
         customer: header.customer || '', ref: header.ref || '', date: header.date || '', validity: header.validity || '', start: header.start || ''

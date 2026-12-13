@@ -13,7 +13,7 @@
 
   const ROLES = { sales: 'المبيعات', gm: 'المدير العام', delegate: 'المفوّض', finance: 'المالية', ops: 'العمليات', admin: 'مسؤول النظام' };
   const STATUS = { draft: 'مسودة', pending: 'بانتظار الموافقة', approved: 'معتمد', rejected: 'مرفوض', sent: 'عند العميل', accepted: 'وافق العميل', declined: 'رفض العميل', superseded: 'نسخة قديمة', expired: 'انتهت صلاحيته' };
-  const CSTATUS = { draft: 'بانتظار التوقيع', active: 'ساري', ending: 'بيخلص قريب', ended: 'منتهي', cancelled: 'ملغي', renewed: 'تجدّد' };
+  const CSTATUS = { draft: 'بانتظار التوقيع', active: 'ساري', ending: 'ينتهي قريباً', ended: 'منتهي', cancelled: 'ملغي', renewed: 'جُدِّد' };
 
   const LISTS = {
     users: { name: 'CtUsers', cols: [['Role', 'text', 0], ['FullName', 'text', 0]] },
@@ -218,8 +218,8 @@
     if (user.role === 'gm') return { ok: true, as: 'gm' };
     if (user.role === 'delegate') {
       const d = await delegation();
-      if (!d.active || d.email !== user.email) return { ok: false, why: 'التفويض مش فعّال هسا' };
-      if (String(qt.CreatedBy || '').toLowerCase() === user.email) return { ok: false, why: 'ما بتقدر توافق على عرض انت رفعته؛ بيروح للمدير العام' };
+      if (!d.active || d.email !== user.email) return { ok: false, why: 'التفويض غير فعّال حالياً' };
+      if (String(qt.CreatedBy || '').toLowerCase() === user.email) return { ok: false, why: 'لا يمكنك الموافقة على عرض رفعته بنفسك؛ يُحال إلى المدير العام' };
       return { ok: true, as: 'delegate' };
     }
     return { ok: false };
@@ -251,7 +251,7 @@
         body: JSON.stringify({ message: { subject: mail.subject, body: { contentType: 'HTML', content: mail.html }, toRecipients: to.map(a => ({ emailAddress: { address: a } })) }, saveToSentItems: true }) });
       if (!r.ok) throw new Error('sendMail ' + r.status);
       await log('إيميل: ' + key, 'mail', Number(id) || 0, to.join(', '));
-    } catch (e) { try { console.warn('الإيميل الفوري ما انبعت، المرسل بيبعثه خلال ربع ساعة:', e && e.message); } catch (x) {} }
+    } catch (e) { try { console.warn('لم يُرسل الإيميل الفوري، وسيرسله المرسل خلال ربع ساعة:', e && e.message); } catch (x) {} }
   }
 
   // ===================== الشروط والأحكام =====================
@@ -360,7 +360,7 @@
     const ref = txt(parsed.header.ref, 40);
     const vs = ref ? await versionsOf(ref) : [];
     const last = vs[vs.length - 1];
-    const replaceId = last && last.Status === 'draft' ? last.id : 0; // مسودة ما انبعتت: الرفع الجديد بيحل محلها
+    const replaceId = last && last.Status === 'draft' ? last.id : 0; // مسودة لم تُرسل: يحل الرفع الجديد محلها
     const version = replaceId ? Number(last.Version) : (vs.length ? Math.max.apply(null, vs.map(v => Number(v.Version) || 1)) + 1 : 1);
     const prev = prevFor(vs, version);
     const cust = await matchCustomer(parsed.header.customer);
@@ -384,9 +384,9 @@
   async function saveQuote(d, file, submit) {
     need(['sales', 'delegate']);
     if (!d.ref) throw new Error('رقم العرض مطلوب.');
-    if (!d.lines || !d.lines.length) throw new Error('ما في ولا سطر سعر.');
+    if (!d.lines || !d.lines.length) throw new Error('لا يوجد أي سطر سعر.');
     d.lines.forEach((l, i) => { if (l.rate === '' || l.rate == null || !isFinite(Number(l.rate))) throw new Error('السطر ' + (i + 1) + ' بدون سعر صحيح.'); l.rate = Number(l.rate); });
-    if (submit && d.terms.some(t => !String(t.ar || '').trim())) throw new Error('في شرط بدون ترجمة عربية. عبّي الترجمة قبل الإرسال.');
+    if (submit && d.terms.some(t => !String(t.ar || '').trim())) throw new Error('يوجد شرط دون ترجمة عربية. عبّئ الترجمة قبل الإرسال.');
     let custId = Number(d.customerId) || 0, custName = txt(d.customerName || d.customer, 200);
     if (!custId) {
       const m = await matchCustomer(custName);
@@ -402,8 +402,8 @@
     let id = Number(d.id) || 0;
     if (id) {
       const cur = await item('quotes', id);
-      if (!cur || ['draft', 'rejected'].indexOf(cur.Status) < 0) throw new Error('العرض مش مسودة، ما بينعدّل.');
-      if (cur.Status === 'rejected') { f.Version = Number(cur.Version) + 1; id = 0; } // المرفوض بيتعدّل كنسخة جديدة
+      if (!cur || ['draft', 'rejected'].indexOf(cur.Status) < 0) throw new Error('العرض ليس مسودة، ولا يمكن تعديله.');
+      if (cur.Status === 'rejected') { f.Version = Number(cur.Version) + 1; id = 0; } // يُعدَّل العرض المرفوض كنسخة جديدة
     }
     if (!id) {
       const vs = await versionsOf(f.Title);
@@ -424,9 +424,9 @@
   async function submitQuote(id) {
     need(['sales', 'delegate']);
     const x = await item('quotes', id); if (!x) throw new Error('العرض غير موجود.');
-    if (x.Status !== 'draft') throw new Error('العرض مش مسودة.');
+    if (x.Status !== 'draft') throw new Error('العرض ليس مسودة.');
     const dd = JSON.parse(x.Data || '{}');
-    if ((dd.terms || []).some(t => !String(t.ar || '').trim())) throw new Error('في شرط بدون ترجمة عربية. عبّي الترجمة قبل الإرسال.');
+    if ((dd.terms || []).some(t => !String(t.ar || '').trim())) throw new Error('يوجد شرط دون ترجمة عربية. عبّئ الترجمة قبل الإرسال.');
     await update('quotes', id, { Status: 'pending', SubmittedAt: iso(Date.now()) });
     await log('إرسال عرض ' + x.Title + ' نسخة ' + x.Version + ' للموافقة', 'quote', id, '');
     mailNow('req', id);
@@ -457,10 +457,10 @@
   async function decide(id, approve, note) {
     const x = decorate(await item('quotes', id));
     const ap = await canApprove(x);
-    if (!ap.ok) throw new Error(ap.why || 'ما عندك صلاحية موافقة على هاد العرض.');
+    if (!ap.ok) throw new Error(ap.why || 'ليست لديك صلاحية الموافقة على هذا العرض.');
     if (!approve && !txt(note)) throw new Error('اكتب سبب الرفض.');
     await update('quotes', id, { Status: approve ? 'approved' : 'rejected', DecidedBy: user.email, DecidedByName: user.name, DecidedAt: iso(Date.now()), DecidedAs: ap.as, DecisionNote: txt(note, 500) });
-    if (approve) { // النسخ الأقدم المعتمدة بتصير قديمة
+    if (approve) { // تصبح النسخ المعتمدة الأقدم قديمة
       for (const v of await versionsOf(x.Title)) if (v.id !== x.id && Number(v.Version) < Number(x.Version) && ['approved', 'sent', 'pending', 'draft'].indexOf(v.Status) >= 0) await update('quotes', v.id, { Status: 'superseded' });
     }
     await log((approve ? 'موافقة على' : 'رفض') + ' عرض ' + x.Title + ' نسخة ' + x.Version + (ap.as === 'delegate' ? ' (بالتفويض)' : ''), 'quote', id, txt(note, 500));
@@ -468,12 +468,12 @@
   }
   async function markSent(id) {
     need(['sales', 'delegate']);
-    const x = await item('quotes', id); if (x.Status !== 'approved') throw new Error('لازم يكون العرض معتمد.');
+    const x = await item('quotes', id); if (x.Status !== 'approved') throw new Error('يجب أن يكون العرض معتمداً.');
     await update('quotes', id, { Status: 'sent', SentAt: iso(Date.now()) }); await log('إرسال عرض ' + x.Title + ' للعميل', 'quote', id, '');
   }
   async function clientReply(id, accepted, note) {
     need(['sales', 'delegate']);
-    const x = await item('quotes', id); if (['approved', 'sent'].indexOf(x.Status) < 0) throw new Error('العرض مش عند العميل.');
+    const x = await item('quotes', id); if (['approved', 'sent'].indexOf(x.Status) < 0) throw new Error('العرض ليس لدى العميل.');
     await update('quotes', id, { Status: accepted ? 'accepted' : 'declined', ReplyAt: iso(Date.now()), ReplyNote: txt(note, 500), SentAt: x.SentAt || iso(Date.now()) });
     await log((accepted ? 'العميل وافق على' : 'العميل رفض') + ' عرض ' + x.Title, 'quote', id, txt(note, 500));
   }
@@ -532,21 +532,21 @@
     need(['sales', 'delegate']);
     const s = parseDmy(d.start), open = !!d.open, e = open ? null : parseDmy(d.end);
     if (!s) throw new Error('تاريخ البداية مطلوب.');
-    if (!open && !e) throw new Error('حط تاريخ النهاية، أو علّم «مفتوح».');
-    if (e && e <= s) throw new Error('تاريخ النهاية لازم يكون بعد البداية.');
-    let qt = null; if (d.quoteId) { qt = await item('quotes', d.quoteId); if (!qt || qt.Status !== 'accepted') throw new Error('العرض لازم يكون العميل موافق عليه.'); }
+    if (!open && !e) throw new Error('ضع تاريخ النهاية، أو حدّد «مفتوح».');
+    if (e && e <= s) throw new Error('يجب أن يكون تاريخ النهاية بعد البداية.');
+    let qt = null; if (d.quoteId) { qt = await item('quotes', d.quoteId); if (!qt || qt.Status !== 'accepted') throw new Error('يجب أن يكون العميل قد وافق على العرض.'); }
     let custId = qt ? qt.CustomerId : Number(d.customerId) || 0, cust = null;
     if (custId) cust = await item('customers', custId);
     if (!cust && d.customerName) {
       cust = await matchCustomer(d.customerName);
       if (!cust) { cust = await create('customers', { Title: txt(d.customerName, 200) }); await log('إضافة عميل من عقد قديم', 'customer', cust.id, cust.Title); }
     }
-    if (!cust) throw new Error('اختار العميل أو اكتب اسمه.');
+    if (!cust) throw new Error('اختر العميل أو اكتب اسمه.');
     const status = d.status || 'draft';
     if (!CSTATUS[status] || status === 'ending' || status === 'renewed') throw new Error('حالة العقد غير صحيحة.');
     const lines = d.legacy ? cleanLines(d.lines) : null;
     if (lines) lines.forEach((l, k) => { if (l.from && l.to && parseDmy(l.to) < parseDmy(l.from)) throw new Error('السطر ' + (k + 1) + ': تاريخ النهاية قبل البداية.'); });
-    if (d.legacy) { if (!lines.length) throw new Error('ضيف خدمة وسعر واحد على الأقل.'); lines.forEach((l, k) => { if (l.rate == null || !isFinite(l.rate)) throw new Error('السطر ' + (k + 1) + ' بدون سعر صحيح.'); }); }
+    if (d.legacy) { if (!lines.length) throw new Error('أضف خدمة وسعراً واحداً على الأقل.'); lines.forEach((l, k) => { if (l.rate == null || !isFinite(l.rate)) throw new Error('السطر ' + (k + 1) + ' بدون سعر صحيح.'); }); }
     const no = await nextContractNo(s.getFullYear());
     const f = { Title: no, CustomerId: cust.id, Customer: cust.Title, QuoteId: qt ? qt.id : 0, QuoteRef: qt ? qt.Title + ' v' + qt.Version : txt(d.quoteRef, 40), Start: iso(s), End: e ? iso(e) : null,
       Status: status, Notes: String(d.notes || '').slice(0, 4000), CreatedBy: user.email, Open: open ? 'Y' : '' };
@@ -574,11 +574,11 @@
     const f = {}; if (d.start) { const s = parseDmy(d.start); if (!s) throw new Error('تاريخ البداية غير صحيح.'); f.Start = iso(s); }
     if (d.open === true) { f.Open = 'Y'; f.End = null; }
     else if (d.end) { const e = parseDmy(d.end); if (!e) throw new Error('تاريخ النهاية غير صحيح.'); f.End = iso(e); if (d.open === false) f.Open = ''; }
-    else if (d.open === false) throw new Error('حط تاريخ النهاية، أو علّم «مفتوح».');
+    else if (d.open === false) throw new Error('ضع تاريخ النهاية، أو حدّد «مفتوح».');
     if (d.status) { if (!CSTATUS[d.status] || d.status === 'ending' || d.status === 'renewed') throw new Error('حالة العقد غير صحيحة.'); f.Status = d.status;
       if (d.status === 'ended' && d.open !== false) { const cur = await item('contracts', id); if (cur.Open === 'Y') { f.End = iso(parseDmy(d.endedOn) || new Date()); } } }
     if (d.notes != null) f.Notes = String(d.notes).slice(0, 4000);
-    if (d.lines) { const ls = cleanLines(d.lines); if (!ls.length) throw new Error('ضيف خدمة وسعر واحد على الأقل.');
+    if (d.lines) { const ls = cleanLines(d.lines); if (!ls.length) throw new Error('أضف خدمة وسعراً واحداً على الأقل.');
       ls.forEach((l, k) => { if (l.rate == null || !isFinite(l.rate)) throw new Error('السطر ' + (k + 1) + ' بدون سعر صحيح.'); if (l.from && l.to && parseDmy(l.to) < parseDmy(l.from)) throw new Error('السطر ' + (k + 1) + ': تاريخ النهاية قبل البداية.'); });
       const cur = await item('contracts', id); let old = []; try { old = JSON.parse(cur.Lines || '[]') || []; } catch (e) {}
       const key = l => normKey(l.service + '|' + uomPer(l) + '|' + (l.loc || '') + '|' + (l.temp || ''));
@@ -606,13 +606,13 @@
   }
 
   const LIST_KINDS = { services: 'الخدمات', categories: 'الأصناف', temps: 'درجات الحرارة', locations: 'مواقع التخزين', uoms: 'الوحدات', mbunits: 'وحدات الحد الأدنى للفوترة', periods: 'مدد العقود' , billing: 'فترات الفوترة'};
-  async function suggestions() { // كل الخيارات من الإعدادات، ما في قيم ثابتة
+  async function suggestions() { // جميع الخيارات من الإعدادات، ولا توجد قيم ثابتة
     await settings();
     const out = {}; Object.keys(LIST_KINDS).forEach(k => out[k] = []);
     try { (await items('lists')).sort((a, b) => a.id - b.id).forEach(r => { const k = String(r.Kind || ''); const v = String(r.Title || '').trim(); if (out[k] && v && out[k].indexOf(v) < 0) out[k].push(v); }); } catch (e) { out.missing = true; }
     out.ins = insDefaults(); return out;
   }
-  async function saveLists(lists) { // lists = { kind: [values] } — بيحفظ الفرق بس
+  async function saveLists(lists) { // lists = { kind: [values] } — يحفظ الفرق فقط
     need([]);
     const cur = await items('lists'); let add = 0, del = 0;
     for (const k of Object.keys(LIST_KINDS)) {
@@ -649,15 +649,15 @@
     const alerts = [], now = Date.now();
     qs.forEach(x => {
       if (x.Status === 'pending' && now - ms(x.SubmittedAt) >= pendDays * DAY) alerts.push({ lvl: 'amber', type: 'quote', id: x.id, text: 'عرض ' + x.Title + ' (' + x.Customer + ') بانتظار الموافقة من ' + Math.floor((now - ms(x.SubmittedAt)) / DAY) + ' يوم' });
-      if ((x.Status === 'approved' || x.Status === 'sent') && x.st !== 'expired') { const left = Math.ceil((ms(x.ValidUntil) - now) / DAY); if (left <= expDays) alerts.push({ lvl: 'amber', type: 'quote', id: x.id, text: 'عرض ' + x.Title + ' (' + x.Customer + ') بتخلص صلاحيته ' + (left <= 0 ? 'اليوم' : 'خلال ' + left + ' يوم') }); }
+      if ((x.Status === 'approved' || x.Status === 'sent') && x.st !== 'expired') { const left = Math.ceil((ms(x.ValidUntil) - now) / DAY); if (left <= expDays) alerts.push({ lvl: 'amber', type: 'quote', id: x.id, text: 'عرض ' + x.Title + ' (' + x.Customer + ') تنتهي صلاحيته ' + (left <= 0 ? 'اليوم' : 'خلال ' + left + ' يوم') }); }
       if (x.st === 'expired') alerts.push({ lvl: 'red', type: 'quote', id: x.id, text: 'عرض ' + x.Title + ' (' + x.Customer + ') انتهت صلاحيته بدون رد العميل' });
     });
     cs.forEach(c => { c.ren = renewalOf(c, cs); });
     cs.forEach(c => {
       if (c.ren) return;
-      if (c.st === 'ending') alerts.push({ lvl: 'amber', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') بيخلص بعد ' + c.daysLeft + ' يوم، وقت التفاوض على التجديد' });
-      if (c.st === 'ended' && c.Status === 'active') alerts.push({ lvl: 'red', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') انتهى بتاريخ ' + dmy(c.End) + ' وما تجدّد' });
-      if (!c.signed && now - ms(c.Created) > 7 * DAY) alerts.push({ lvl: 'amber', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') لسا ما انرفعت نسخته الموقّعة' });
+      if (c.st === 'ending') alerts.push({ lvl: 'amber', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') ينتهي بعد ' + c.daysLeft + ' يوم، وقت التفاوض على التجديد' });
+      if (c.st === 'ended' && c.Status === 'active') alerts.push({ lvl: 'red', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') انتهى بتاريخ ' + dmy(c.End) + ' ولم يُجدَّد' });
+      if (!c.signed && now - ms(c.Created) > 7 * DAY) alerts.push({ lvl: 'amber', type: 'contract', id: c.id, text: 'عقد ' + c.Title + ' (' + c.Customer + ') لم تُرفع نسخته الموقّعة بعد' });
     });
     const live = cs.filter(c => ['active', 'ending', 'open'].indexOf(c.val) >= 0 && c.Status !== 'cancelled');
     const ending = live.filter(c => c.val === 'ending' && !c.ren).sort((a, b) => a.daysLeft - b.daysLeft);
@@ -731,19 +731,19 @@
     need([]);
     const email = String(d.email || '').trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('الإيميل غير صحيح.');
-    if (!ROLES[d.role]) throw new Error('اختار الصلاحية.');
+    if (!ROLES[d.role]) throw new Error('اختر الصلاحية.');
     const ex = (await items('users')).filter(u => String(u.Title).toLowerCase() === email)[0];
     if (ex) await update('users', ex.id, { Role: d.role, FullName: txt(d.name, 80) }); else await create('users', { Title: email, Role: d.role, FullName: txt(d.name, 80) });
     await log('حفظ مستخدم ' + email + ' (' + ROLES[d.role] + ')', 'settings', 0, '');
   }
   async function deleteUser(id) {
     need([]); const u = await item('users', id);
-    if (u && String(u.Title).toLowerCase() === user.email) throw new Error('ما بتقدر تحذف حسابك.');
+    if (u && String(u.Title).toLowerCase() === user.email) throw new Error('لا يمكنك حذف حسابك.');
     await remove('users', id); await log('حذف مستخدم ' + (u ? u.Title : id), 'settings', 0, '');
   }
   async function saveTerm(d) {
     need([]);
-    if (!txt(d.en) || !txt(d.ar)) throw new Error('النص الإنجليزي والعربي مطلوبين.');
+    if (!txt(d.en) || !txt(d.ar)) throw new Error('النص الإنجليزي والعربي مطلوبان.');
     const f = { Title: txt(d.en, 250), En: String(d.en).trim(), Ar: String(d.ar).trim(), Key: d.key || normKey(d.en) };
     if (d.id) await update('terms', d.id, f); else await create('terms', f);
   }
@@ -768,7 +768,7 @@
         const have = {}; (cols.value || []).forEach(c => have[c.name] = 1);
         const miss = L.cols.filter(c => !have[c[0]]);
         for (const c of miss) await graph('POST', '/sites/' + sid + '/lists/' + listIds[k] + '/columns', colDef(c), SETUP_SCOPES);
-        say('القائمة ' + L.name + ' موجودة' + (miss.length ? '، وانضافت ' + miss.length + ' أعمدة.' : '.')); continue;
+        say('القائمة ' + L.name + ' موجودة' + (miss.length ? '، وأُضيفت ' + miss.length + ' أعمدة.' : '.')); continue;
       }
       const cr = await graph('POST', '/sites/' + sid + '/lists', { displayName: L.name, columns: L.cols.map(colDef), list: { template: 'genericList' } }, SETUP_SCOPES);
       listIds[k] = cr.id; say('تم إنشاء القائمة ' + L.name + '.');
@@ -780,7 +780,7 @@
       await create('users', { Title: String(account.username).toLowerCase(), Role: 'admin', FullName: account.name || '' });
       say('تمت إضافتك (' + account.username + ') كمسؤول النظام.');
     }
-    say('اكتمل الإعداد. افتح النظام وضيف المستخدمين من الإعدادات.');
+    say('اكتمل الإعداد. افتح النظام وأضف المستخدمين من الإعدادات.');
     return true;
   }
 
