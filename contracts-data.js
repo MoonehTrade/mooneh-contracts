@@ -248,7 +248,7 @@
       const to = Array.from(new Set(L.resolve(cfg.to, { users: await items('users'), dlg: await delegation() }, q).map(x => String(x).trim().toLowerCase()).filter(x => /@/.test(x))));
       if (!to.length) return;
       const r = await fetch(GRAPH + '/users/' + encodeURIComponent(from) + '/sendMail', { method: 'POST', headers: { Authorization: 'Bearer ' + await mailToken(), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: { subject: mail.subject, body: { contentType: 'HTML', content: mail.html }, toRecipients: to.map(a => ({ emailAddress: { address: a } })) }, saveToSentItems: true }) });
+        body: JSON.stringify({ message: Object.assign({ subject: mail.subject, body: { contentType: 'HTML', content: mail.html }, toRecipients: to.map(a => ({ emailAddress: { address: a } })) }, L.LOGO_ATT && mail.html.indexOf('cid:mooneh-logo') >= 0 ? { attachments: [L.LOGO_ATT] } : {}), saveToSentItems: true }) });
       if (!r.ok) throw new Error('sendMail ' + r.status);
       await log('إيميل: ' + key, 'mail', Number(id) || 0, to.join(', '));
     } catch (e) { try { console.warn('لم يُرسل الإيميل الفوري، وسيرسله المرسل خلال ربع ساعة:', e && e.message); } catch (x) {} }
